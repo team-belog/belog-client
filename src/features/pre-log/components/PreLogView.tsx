@@ -139,14 +139,23 @@ export default function PreLogView({
     setIsEditDatesOpen(false);
   };
 
-  // 위치는 등록한 지도 링크를 새 탭으로 열고, 메모는 상세 화면으로 이동
   const handleSelectPlan = (plan: PreLogPlan) => {
     if (onSelectPlan) {
       onSelectPlan(plan);
       return;
     }
     if (plan.type === "LOCATION") {
-      if (plan.url) window.open(plan.url, "_blank", "noopener,noreferrer");
+      if (!plan.url) return;
+
+      const isStandalone =
+        window.matchMedia("(display-mode: standalone)").matches ||
+        (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+      if (isStandalone) {
+        window.location.assign(plan.url);
+      } else {
+        window.open(plan.url, "_blank", "noopener,noreferrer");
+      }
       return;
     }
     router.push(`/pre-log/memo?meetingId=${meeting.meetingId}&planId=${plan.planId}`);
