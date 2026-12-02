@@ -88,14 +88,14 @@ export default function PostLogPhotoPage() {
   };
 
   return (
-    <main className="flex h-dvh flex-col pt-[60px]">
+    <main className="flex h-dvh flex-col pt-[calc(60px+env(safe-area-inset-top))]">
       <BackHeader title="Post-log" />
       <Divider />
-      <div className="flex flex-1 min-h-0 items-center justify-center overflow-hidden">
+      <div className="flex flex-1 min-h-0 overflow-hidden">
         {photoUrl && (
-          <div className="grid grid-cols-1 grid-rows-1 max-h-full max-w-full">
+          <div className="grid grid-cols-1 grid-rows-1 h-full w-full">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photoUrl} alt="사진" className="col-start-1 row-start-1 max-h-full max-w-full object-contain" />
+            <img src={photoUrl} alt="사진" className="col-start-1 row-start-1 h-full w-full object-contain" />
             <div className="col-start-1 row-start-1 flex items-end justify-end pb-[18px] pr-[16px] pointer-events-none">
               <div className="pointer-events-auto">
                 <PostLogLikeButton likeCount={likeCount} likedByMe={likedByMe} onLike={handleLike} />
@@ -104,7 +104,7 @@ export default function PostLogPhotoPage() {
           </div>
         )}
       </div>
-      <div className="flex gap-[8px] px-4 pb-4">
+      <div className="flex gap-[8px] px-4 pb-4" style={{ paddingBottom: "max(16px, env(safe-area-inset-bottom))" }}>
         <Button bare variant="light"
           disabled={isDeleting}
           onClick={() => setIsModalOpen(true)}
