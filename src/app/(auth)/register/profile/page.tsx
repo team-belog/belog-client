@@ -33,6 +33,7 @@ export default function RegisterProfilePage() {
   const [profileImage, setProfileImage] = useState<File | null>(null);
   const [bank, setBank] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
+  const [isBankListOpen, setIsBankListOpen] = useState(false);
   const isPending = isOnboardingPending || isUploadPending;
 
   const submitOnboarding = (profileImageObjectKey?: string) => {
@@ -78,7 +79,9 @@ export default function RegisterProfilePage() {
   };
 
   return (
-    <main className="pb-[114px] pt-[60px]">
+    <main
+      className={`pt-[60px] ${isBankListOpen ? "pb-[260px]" : "pb-[114px]"}`}
+    >
       <BackHeader title="회원가입" />
       <Divider />
       <div className="mt-[30px]">
@@ -104,7 +107,11 @@ export default function RegisterProfilePage() {
       >
         <p className="mx-4 pretendard-sb-16 text-main-black">정산받을 계좌</p>
         <div className="flex flex-col gap-[30px]">
-          <BankSelectField value={bank} onChange={setBank} />
+          <BankSelectField
+            value={bank}
+            onChange={setBank}
+            onOpenChange={setIsBankListOpen}
+          />
           <AccountNumberField
             value={accountNumber}
             onChange={setAccountNumber}
