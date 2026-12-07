@@ -6,9 +6,14 @@ import { useGetBanks } from "@/features/auth/hooks/useGetBanks";
 interface BankSelectFieldProps {
   value: string;
   onChange: (value: string) => void;
+  onOpenChange?: (open: boolean) => void;
 }
 
-export default function BankSelectField({ value, onChange }: BankSelectFieldProps) {
+export default function BankSelectField({
+  value,
+  onChange,
+  onOpenChange,
+}: BankSelectFieldProps) {
   const { data: banks = [], isPending } = useGetBanks();
   const options = banks.map((bank) => ({ label: bank.displayName, value: bank.code }));
 
@@ -21,6 +26,7 @@ export default function BankSelectField({ value, onChange }: BankSelectFieldProp
         options={options}
         placeholder="은행 선택"
         disabled={isPending}
+        onOpenChange={onOpenChange}
       />
     </div>
   );
