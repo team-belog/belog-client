@@ -83,7 +83,8 @@ export default function PreLogView({
     : toDraft(meeting);
 
   // 일정 조율 중인 만남은 일정이 없고, 종료된 만남은 일정을 바꿀 수 없음
-  const canEditDates = meeting.meetingStatus === "CONFIRMED" && !meeting.isEnded;
+  const canEditDates =
+    meeting.meetingStatus === "CONFIRMED" && !meeting.isEnded;
 
   const summary = {
     title: name,
@@ -139,17 +140,28 @@ export default function PreLogView({
     setIsEditDatesOpen(false);
   };
 
-  // 위치는 등록한 지도 링크를 새 탭으로 열고, 메모는 상세 화면으로 이동
   const handleSelectPlan = (plan: PreLogPlan) => {
     if (onSelectPlan) {
       onSelectPlan(plan);
       return;
     }
     if (plan.type === "LOCATION") {
-      if (plan.url) window.open(plan.url, "_blank", "noopener,noreferrer");
+      if (!plan.url) return;
+
+      const isStandalone =
+        window.matchMedia("(display-mode: standalone)").matches ||
+        (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+      if (isStandalone) {
+        window.location.assign(plan.url);
+      } else {
+        window.open(plan.url, "_blank", "noopener,noreferrer");
+      }
       return;
     }
-    router.push(`/pre-log/memo?meetingId=${meeting.meetingId}&planId=${plan.planId}`);
+    router.push(
+      `/pre-log/memo?meetingId=${meeting.meetingId}&planId=${plan.planId}`,
+    );
   };
 
   const handleTogglePin = (plan: PreLogPlan) => {
@@ -162,7 +174,9 @@ export default function PreLogView({
 
   const handleConfirmDelete = () => {
     if (!deleteTarget || isDeletingPlan) return;
-    onDeletePlan(deleteTarget.planId, { onSuccess: () => setDeleteTarget(null) });
+    onDeletePlan(deleteTarget.planId, {
+      onSuccess: () => setDeleteTarget(null),
+    });
   };
 
   const handleCancelDelete = () => {
@@ -171,7 +185,11 @@ export default function PreLogView({
   };
 
   return (
-    <main className="flex min-h-dvh flex-col pb-[114px] pt-[60px]">
+    <main
+      className={`flex min-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col pt-[60px] ${
+        mainTabIndex === 0 ? "pb-[114px]" : ""
+      }`}
+    >
       <BackHeader title="Pre-log" />
       <div className="h-2 w-full bg-[#F1F4F9] opacity-50" />
 
@@ -185,11 +203,15 @@ export default function PreLogView({
             canEdit={meeting.canEditMeeting}
             isEditing={isEditingSummary}
             onEdit={handleEditSummary}
-            onTitleChange={(value) => setDraft((prev) => ({ ...prev, name: value }))}
+            onTitleChange={(value) =>
+              setDraft((prev) => ({ ...prev, name: value }))
+            }
             onLocationChange={(value) =>
               setDraft((prev) => ({ ...prev, location: value }))
             }
-            onDateClick={canEditDates ? () => setIsEditDatesOpen(true) : undefined}
+            onDateClick={
+              canEditDates ? () => setIsEditDatesOpen(true) : undefined
+            }
           />
 
           {isEditingSummary && updateErrorMessage && (
@@ -202,7 +224,11 @@ export default function PreLogView({
         </>
       )}
 
-      <TabBar tabs={MAIN_TABS} activeIndex={mainTabIndex} onChange={setMainTabIndex} />
+      <TabBar
+        tabs={MAIN_TABS}
+        activeIndex={mainTabIndex}
+        onChange={setMainTabIndex}
+      />
 
       {mainTabIndex === 0 ? (
         <>
@@ -232,15 +258,16 @@ export default function PreLogView({
         />
       )}
 
-      <Button
-        variant="primary"
-        // 종료된 만남에는 계획을 추가할 수 없음
-        disabled={meeting.isEnded}
-        onClick={handleAddPlace}
-        className="fixed bottom-0 left-0 right-0"
-      >
-        계획 추가
-      </Button>
+      {mainTabIndex === 0 && (
+        <Button
+          variant="primary"
+          disabled={meeting.isEnded}
+          onClick={handleAddPlace}
+          className="fixed bottom-0 left-0 right-0 z-20"
+        >
+          계획 추가
+        </Button>
+      )}
 
       {isEditDatesOpen && draft.startDate && draft.endDate && (
         <PreLogDateRangeSheet
