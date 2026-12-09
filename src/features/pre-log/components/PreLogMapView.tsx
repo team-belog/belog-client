@@ -2,11 +2,11 @@
 
 import { useRef, useState, useEffect } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
-import Script from "next/script";
 
 import PreLogPlanList from "@/features/pre-log/components/PreLogPlanList";
 import { useGetMapPlans } from "@/features/pre-log/hooks/useGetMapPlans";
 import type { PreLogPlan } from "@/features/pre-log/types";
+import { loadKakaoMaps } from "@/lib/kakaoMaps";
 
 interface PreLogMapViewProps {
   meetingId: number;
@@ -33,24 +33,29 @@ export default function PreLogMapView({
   const dragRef = useRef<{ startY: number; startHeight: number } | null>(null);
   const [sheetHeight, setSheetHeight] = useState(SHEET_DEFAULT_HEIGHT);
   const [mapReady, setMapReady] = useState(false);
+  const [mapError, setMapError] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
 
   // 지도 마커는 좌표가 있는 지도 계획 목록으로, 하단 시트는 좋아요·고정·삭제가 가능한 계획 목록으로 표시
   const { data } = useGetMapPlans(meetingId);
   const mapPlans = data?.pages.flatMap((page) => page.items) ?? [];
 
-  const initMap = () => {
-    const container = mapRef.current;
-    if (!container) return;
-    const kakao = window.kakao;
-    if (!kakao?.maps) return;
-    kakao.maps.load(() => {
-      mapInstanceRef.current = new kakao.maps.Map(container, {
-        center: new kakao.maps.LatLng(37.5665, 126.9780),
+  useEffect(() => {
+    let current = true;
+    loadKakaoMaps().then((maps) => {
+      if (!current || !mapRef.current) return;
+      mapInstanceRef.current = new maps.Map(mapRef.current, {
+        center: new maps.LatLng(37.5665, 126.9780),
         level: 5,
       });
       setMapReady(true);
+    }).catch(() => {
+      if (current) setMapError(true);
     });
-  };
+    return () => {
+      current = false;
+    };
+  }, [retryCount]);
 
   useEffect(() => {
     const map = mapInstanceRef.current;
@@ -91,23 +96,21 @@ export default function PreLogMapView({
     dragRef.current = null;
   };
 
-  useEffect(() => {
-    if (window.kakao?.maps) {
-      initMap();
-    }
-  },[])
-
   return (
     <div
       ref={containerRef}
       className="relative min-h-0 w-full flex-1 overflow-hidden"
     >
-      <Script
-        src={`//dapi.kakao.com/v2/maps/sdk.js?appkey=${process.env.NEXT_PUBLIC_KAKAO_MAP_KEY}&autoload=false`}
-        strategy="afterInteractive"
-        onLoad={initMap}
-      />
       <div ref={mapRef} className="absolute inset-0" />
+      {mapError && (
+        <div role="alert" className="absolute inset-x-4 top-4 z-10 rounded-[12px] bg-white p-4">
+          <p className="pretendard-m-15">지도를 불러오지 못했어요.</p>
+          <button type="button" className="mt-2 underline" onClick={() => {
+            setMapError(false);
+            setRetryCount((count) => count + 1);
+          }}>다시 시도</button>
+        </div>
+      )}
 
       <div
         className="absolute inset-x-0 bottom-0 z-10 flex flex-col overflow-hidden rounded-t-[38px] bg-main-white shadow-[0_-4px_20px_0_rgba(0,0,0,0.05)]"
