@@ -8,11 +8,11 @@ import Button from "@/components/ui/Button";
 import InputField from "@/components/ui/InputField";
 import TabBar from "@/components/ui/TabBar";
 import PreLogTagSelector from "@/features/pre-log/components/PreLogTagSelector";
+import PreLogPlaceSearch from "@/features/pre-log/components/PreLogPlaceSearch";
 import type {
   CreatePreLogPlanRequest,
   PreLogCategory,
 } from "@/features/pre-log/types";
-import { isHttpUrl } from "@/features/pre-log/utils/mapUrl";
 
 interface PreLogAddViewProps {
   isSubmitting?: boolean;
@@ -32,22 +32,18 @@ export default function PreLogAddView({
   const router = useRouter();
   const [modeIndex, setModeIndex] = useState(0);
   const [locationCategory, setLocationCategory] = useState<PreLogCategory>("RESTAURANT");
-  const [locationTitle, setLocationTitle] = useState("");
-  const [url, setUrl] = useState("");
+  const [selectedPlace, setSelectedPlace] = useState<kakao.maps.services.Place | null>(null);
   const [memoCategory, setMemoCategory] = useState<PreLogCategory>("RESTAURANT");
   const [memoTitle, setMemoTitle] = useState("");
   const [content, setContent] = useState("");
 
-  const isLinkMode = modeIndex === 0;
-  const category = isLinkMode ? locationCategory : memoCategory;
-  const setCategory = isLinkMode ? setLocationCategory : setMemoCategory;
-  const title = isLinkMode ? locationTitle : memoTitle;
-  const setTitle = isLinkMode ? setLocationTitle : setMemoTitle;
-  // 입력 중에는 에러를 띄우지 않도록 값이 있을 때만 형식 검사
-  const isUrlInvalid = url.trim() !== "" && !isHttpUrl(url);
+  const isLocationMode = modeIndex === 0;
+  const category = isLocationMode ? locationCategory : memoCategory;
+  const setCategory = isLocationMode ? setLocationCategory : setMemoCategory;
+  const title = isLocationMode ? (selectedPlace?.place_name ?? "") : memoTitle;
   const isValid =
     title.trim() !== "" &&
-    (isLinkMode ? url.trim() !== "" && !isUrlInvalid : content.trim() !== "");
+    (isLocationMode ? !!selectedPlace?.place_url : content.trim() !== "");
 
   const handleCancel = () => {
     if (onCancel) {
@@ -58,11 +54,20 @@ export default function PreLogAddView({
   };
 
   const handleSubmit = () => {
-    if (isSubmitting) return;
+    if (isSubmitting || !isValid) return;
 
-    const body: CreatePreLogPlanRequest = isLinkMode
-      ? { type: "LOCATION", category, title: title.trim(), url: url.trim() }
-      : { type: "MEMO", category, title: title.trim(), content: content.trim() };
+    let body: CreatePreLogPlanRequest;
+    if (isLocationMode) {
+      if (!selectedPlace) return;
+      body = {
+        type: "LOCATION",
+        category,
+        title: selectedPlace.place_name.trim(),
+        url: selectedPlace.place_url,
+      };
+    } else {
+      body = { type: "MEMO", category, title: memoTitle.trim(), content: content.trim() };
+    }
 
     if (onSubmit) {
       onSubmit(body);
@@ -81,33 +86,28 @@ export default function PreLogAddView({
       <div className="mt-5 flex flex-col gap-[30px]">
         <PreLogTagSelector value={category} onChange={setCategory} />
 
-        <InputField
-          label="제목"
-          placeholder={isLinkMode ? "장소 이름" : "메모 제목"}
-          value={title}
-          onChange={setTitle}
-        />
+        {isLocationMode && (
+          <PreLogPlaceSearch
+            value={selectedPlace}
+            onChange={setSelectedPlace}
+          />
+        )}
 
-        {isLinkMode ? (
-          <InputField
-            label="URL"
-            description="지도 내 위치 표시는 카카오맵과 구글지도 링크만 지원해요."
-            placeholder="https://..."
-            value={url}
-            onChange={setUrl}
-            errorMessage={
-              isUrlInvalid
-                ? "http(s):// 링크만 입력할 수 있어요. 앞에 있는 문자를 삭제해 주세요."
-                : undefined
-            }
-          />
-        ) : (
-          <InputField
-            label="내용"
-            placeholder="메모를 입력해주세요"
-            value={content}
-            onChange={setContent}
-          />
+        {!isLocationMode && (
+          <>
+            <InputField
+              label="제목"
+              placeholder="메모 제목"
+              value={memoTitle}
+              onChange={setMemoTitle}
+            />
+            <InputField
+              label="내용"
+              placeholder="메모를 입력해주세요"
+              value={content}
+              onChange={setContent}
+            />
+          </>
         )}
 
         {errorMessage && (
