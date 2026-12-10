@@ -3,18 +3,19 @@ import exifr from "exifr";
 import { getPhotoUploadUrls, uploadPhotoToS3, registerPhotoMetadata } from "@/features/post-log/api/postLogApi";
 import { track } from "@/lib/amplitude";
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+const MAX_DIMENSION = 2048;
 
-async function compressToWebP(file: File): Promise<File> {
+async function compressImage(file: File): Promise<File> {
     return new Promise((resolve) => {
         const img = new Image();
         const objectUrl = URL.createObjectURL(file);
         img.onload = () => {
             URL.revokeObjectURL(objectUrl);
+            const scale = Math.min(1, MAX_DIMENSION / Math.max(img.naturalWidth, img.naturalHeight));
             const canvas = document.createElement("canvas");
-            canvas.width = img.naturalWidth;
-            canvas.height = img.naturalHeight;
-            canvas.getContext("2d")!.drawImage(img, 0, 0);
+            canvas.width = Math.round(img.naturalWidth * scale);
+            canvas.height = Math.round(img.naturalHeight * scale);
+            canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
             canvas.toBlob(
                 (blob) => resolve(blob ? new File([blob], file.name.replace(/\.[^.]+$/, ".webp"), { type: "image/webp" }) : file),
                 "image/webp",
@@ -31,7 +32,7 @@ export function useUploadPostLogPhotos(meetingId: number) {
 
     return useMutation({
         mutationFn: async (files: File[]) => {
-            // 1. EXIF 추출 + 압축 병렬 처리
+            // 1. EXIF 추출 + 압축/리사이즈 병렬 처리
             const [capturedAts, compressedFiles] = await Promise.all([
                 Promise.all(
                     files.map(async (file) => {
@@ -39,9 +40,7 @@ export function useUploadPostLogPhotos(meetingId: number) {
                         return exif?.DateTimeOriginal?.toISOString() ?? new Date(file.lastModified).toISOString();
                     })
                 ),
-                Promise.all(
-                    files.map((file) => file.size > MAX_FILE_SIZE ? compressToWebP(file) : file)
-                ),
+                Promise.all(files.map(compressImage)),
             ]);
 
             // 2. 압축된 파일 기준으로 업로드 URL 요청
