@@ -1,11 +1,11 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import Script from "next/script";
 
 import PreLogPlanList from "@/features/pre-log/components/PreLogPlanList";
-import { useGetMapPlans } from "@/features/pre-log/hooks/useGetMapPlans";
+import { usePreLogMap } from "@/features/pre-log/hooks/usePreLogMap";
 import type { PreLogPlan } from "@/features/pre-log/types";
 
 interface PreLogMapViewProps {
@@ -28,50 +28,17 @@ export default function PreLogMapView({
   onLikePlan,
 }: PreLogMapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<HTMLDivElement>(null);
-  const mapInstanceRef = useRef<kakao.maps.Map | null>(null);
   const dragRef = useRef<{ startY: number; startHeight: number } | null>(null);
   const [sheetHeight, setSheetHeight] = useState(SHEET_DEFAULT_HEIGHT);
-  const [mapReady, setMapReady] = useState(false);
-
-  // 지도 마커는 좌표가 있는 지도 계획 목록으로, 하단 시트는 좋아요·고정·삭제가 가능한 계획 목록으로 표시
-  const { data } = useGetMapPlans(meetingId);
-  const mapPlans = data?.pages.flatMap((page) => page.items) ?? [];
-
-  const initMap = () => {
-    const container = mapRef.current;
-    if (!container) return;
-    const kakao = window.kakao;
-    if (!kakao?.maps) return;
-    kakao.maps.load(() => {
-      mapInstanceRef.current = new kakao.maps.Map(container, {
-        center: new kakao.maps.LatLng(37.5665, 126.9780),
-        level: 5,
-      });
-      setMapReady(true);
-    });
-  };
-
-  useEffect(() => {
-    const map = mapInstanceRef.current;
-    const kakao = window.kakao;
-    if (!mapReady || !map || !kakao || mapPlans.length === 0) return;
-    const markerImage = new kakao.maps.MarkerImage(
-      "/icons/pre-log/pinMarker.svg",
-      new kakao.maps.Size(36, 36)
-    );
-
-    mapPlans.forEach((plan) => {
-      new kakao.maps.Marker({
-        map,
-        position: new kakao.maps.LatLng(plan.latitude, plan.longitude),
-        title: plan.title,
-        image: markerImage,
-      });
-    });
-    const first = mapPlans[0];
-    map.setCenter(new kakao.maps.LatLng(first.latitude, first.longitude));
-  }, [mapReady, mapPlans.length]);
+  const {
+    mapRef,
+    initializeMap,
+    focusPlan,
+    canFocusPlan,
+    isFetching,
+    isFetchNextPageError,
+    retryMapPlans,
+  } = usePreLogMap(meetingId, sheetHeight);
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -80,22 +47,21 @@ export default function PreLogMapView({
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!dragRef.current || !containerRef.current) return;
-    const maxHeight = containerRef.current.clientHeight - SHEET_TOP_INSET;
+    const maxHeight = Math.max(
+      SHEET_MIN_HEIGHT,
+      containerRef.current.clientHeight - SHEET_TOP_INSET,
+    );
     const delta = dragRef.current.startY - event.clientY;
     const nextHeight = dragRef.current.startHeight + delta;
     setSheetHeight(Math.min(Math.max(nextHeight, SHEET_MIN_HEIGHT), maxHeight));
   };
 
   const handlePointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
-    event.currentTarget.releasePointerCapture(event.pointerId);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
     dragRef.current = null;
   };
-
-  useEffect(() => {
-    if (window.kakao?.maps) {
-      initMap();
-    }
-  },[])
 
   return (
     <div
@@ -105,9 +71,23 @@ export default function PreLogMapView({
       <Script
         src={`//dapi.kakao.com/v2/maps/sdk.js?appkey=${process.env.NEXT_PUBLIC_KAKAO_MAP_KEY}&autoload=false`}
         strategy="afterInteractive"
-        onLoad={initMap}
+        onLoad={initializeMap}
+        onReady={initializeMap}
       />
       <div ref={mapRef} className="absolute inset-0" />
+      {isFetchNextPageError && (
+        <div className="absolute inset-x-4 top-4 z-10 flex flex-wrap items-center justify-between gap-2 rounded-[12px] bg-white p-3 text-sm">
+          <p role="status">일부 장소를 불러오지 못했어요</p>
+          <button
+            type="button"
+            onClick={() => void retryMapPlans()}
+            disabled={isFetching}
+            className="shrink-0 px-2 py-1 font-medium underline underline-offset-4 disabled:opacity-50"
+          >
+            다시 시도
+          </button>
+        </div>
+      )}
 
       <div
         className="absolute inset-x-0 bottom-0 z-10 flex flex-col overflow-hidden rounded-t-[38px] bg-main-white shadow-[0_-4px_20px_0_rgba(0,0,0,0.05)]"
@@ -130,6 +110,8 @@ export default function PreLogMapView({
           meetingId={meetingId}
           filter="all"
           onSelectPlan={onSelectPlan}
+          onFocusPlan={focusPlan}
+          canFocusPlan={canFocusPlan}
           onDeletePlan={onDeletePlan}
           onTogglePlanPin={onTogglePlanPin}
           onLikePlan={onLikePlan}
