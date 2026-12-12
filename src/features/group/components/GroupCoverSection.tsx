@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 
 import ImageCropModal from "@/components/ui/ImageCropModal";
 import ImageUploadIcon from "@/components/ui/ImageUploadIcon";
@@ -13,6 +14,7 @@ import {
 } from "@/features/group/constants/coverImage";
 
 interface GroupCoverSectionProps {
+  groupId: number;
   name: string;
   inviteCode: string;
   coverImageUrl?: string;
@@ -22,6 +24,7 @@ interface GroupCoverSectionProps {
 }
 
 export default function GroupCoverSection({
+  groupId,
   name,
   inviteCode,
   coverImageUrl,
@@ -109,6 +112,19 @@ export default function GroupCoverSection({
           )}
         </>
       )}
+
+      <Link
+        href={`/group/${groupId}/members`}
+        className="absolute bottom-[17px] left-4 flex items-center gap-[5px]"
+      >
+        <Image
+          src="/icons/group/people-fill.svg"
+          alt=""
+          width={25}
+          height={25}
+        />
+        <span className="pretendard-m-12 text-main-cool-gray">전체 멤버</span>
+      </Link>
 
       <div className="absolute bottom-[15px] right-4 flex items-center gap-5">
         <p className="pretendard-m-12 text-sub-gray-3">

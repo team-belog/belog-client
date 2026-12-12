@@ -86,6 +86,7 @@ export default function GroupHomeView({
       />
 
       <GroupCoverSection
+        groupId={group.groupId}
         name={group.name}
         inviteCode={group.inviteCode}
         coverImageUrl={group.coverImageUrl ?? undefined}
