@@ -8,14 +8,20 @@ interface CalendarDayCellProps {
   variant?: "bubble" | "block";
 }
 
-function BubbleDayCell({ day, onSelect }: Pick<CalendarDayCellProps, "day" | "onSelect">) {
+function BubbleDayCell({
+  day,
+  onSelect,
+}: Pick<CalendarDayCellProps, "day" | "onSelect">) {
   const hasCircle =
     day.isToday ||
     day.rangePosition === "single" ||
     day.rangePosition === "start" ||
     day.rangePosition === "end";
 
-  const hasBar = day.rangePosition === "middle" || day.rangePosition === "start" || day.rangePosition === "end";
+  const hasBar =
+    day.rangePosition === "middle" ||
+    day.rangePosition === "start" ||
+    day.rangePosition === "end";
 
   const barPositionClass =
     day.rangePosition === "start"
@@ -24,13 +30,15 @@ function BubbleDayCell({ day, onSelect }: Pick<CalendarDayCellProps, "day" | "on
         ? "left-0 right-1/2"
         : "left-0 right-0";
 
-  const circleColorClass = day.isToday ? "bg-main-mint" : "bg-main-black";
+  const circleColorClass = day.isToday ? "bg-main-black" : "bg-main-mint";
 
-  const textColorClass = hasCircle
+  const textColorClass = day.isToday
     ? "pretendard-sb-15 text-main-white"
-    : day.isCurrentMonth
-      ? "pretendard-m-15 text-main-black"
-      : "pretendard-m-15 text-sub-gray-3";
+    : hasCircle
+      ? "pretendard-m-15 text-main-white"
+      : day.isCurrentMonth
+        ? "pretendard-m-15 text-main-black"
+        : "pretendard-m-15 text-sub-gray-3";
 
   return (
     <button
@@ -40,7 +48,10 @@ function BubbleDayCell({ day, onSelect }: Pick<CalendarDayCellProps, "day" | "on
       className="relative flex h-[34px] w-full items-center justify-center disabled:cursor-default"
     >
       {hasBar && (
-        <span aria-hidden className={`absolute inset-y-0 bg-main-black/25 ${barPositionClass}`} />
+        <span
+          aria-hidden
+          className={`absolute inset-y-0 bg-main-mint/40 ${barPositionClass}`}
+        />
       )}
 
       {hasCircle && (
@@ -55,7 +66,10 @@ function BubbleDayCell({ day, onSelect }: Pick<CalendarDayCellProps, "day" | "on
   );
 }
 
-function BlockDayCell({ day, onSelect }: Pick<CalendarDayCellProps, "day" | "onSelect">) {
+function BlockDayCell({
+  day,
+  onSelect,
+}: Pick<CalendarDayCellProps, "day" | "onSelect">) {
   const isRangeSelected = day.rangePosition !== null;
   const disabled = !day.isCurrentMonth || Boolean(day.isPast);
 
@@ -82,7 +96,10 @@ function BlockDayCell({ day, onSelect }: Pick<CalendarDayCellProps, "day" | "onS
   return (
     <div className="relative">
       {bandClass && (
-        <span aria-hidden className={`absolute inset-y-0 bg-main-mint/30 ${bandClass}`} />
+        <span
+          aria-hidden
+          className={`absolute inset-y-0 bg-main-mint/30 ${bandClass}`}
+        />
       )}
       <button
         type="button"
@@ -96,7 +113,11 @@ function BlockDayCell({ day, onSelect }: Pick<CalendarDayCellProps, "day" | "onS
   );
 }
 
-export default function CalendarDayCell({ day, onSelect, variant = "bubble" }: CalendarDayCellProps) {
+export default function CalendarDayCell({
+  day,
+  onSelect,
+  variant = "bubble",
+}: CalendarDayCellProps) {
   return variant === "block" ? (
     <BlockDayCell day={day} onSelect={onSelect} />
   ) : (
