@@ -1,41 +1,41 @@
 "use client";
 
-import { useState } from "react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
+import { useParams, useRouter } from "next/navigation";
 
 import BackHeader from "@/components/layout/BackHeader";
 import Divider from "@/components/layout/Divider";
 import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 import { useDeletePhoto } from "@/features/post-log/hooks/useDeletePhoto";
+import { useGetPostLogPhoto } from "@/features/post-log/hooks/useGetPostLogPhoto";
 import PostLogLikeButton from "@/features/post-log/components/PostLogLikeButton";
 import { useLikePhoto } from "@/features/post-log/hooks/useLikePhoto";
 import { useUnlikePhoto } from "@/features/post-log/hooks/useUnLikePhoto";
-import type { PostLogPhotoListResponse } from "@/features/post-log/types";
 
 export default function PostLogPhotoPage() {
   const { id } = useParams<{ id: string }>();
-  const searchParams = useSearchParams();
   const router = useRouter();
-  const queryClient = useQueryClient();
 
   const photoId = Number(id);
-  const photoUrl = searchParams.get("photoUrl");
-  const meetingId = Number(searchParams.get("meetingId"));
 
-  const cachedPhoto = queryClient
-    .getQueriesData<InfiniteData<PostLogPhotoListResponse>>({ queryKey: ["postLogPhotoList", meetingId] })
-    .flatMap(([, data]) => data?.pages.flatMap((p) => p.days.flatMap((d) => d.photos)) ?? [])
-    .find((photo) => photo.photoId === photoId);
+  const { data: photo } = useGetPostLogPhoto(photoId);
 
-  const [likedByMe, setLikedByMe] = useState(cachedPhoto?.likedByMe ?? false);
-  const [likeCount, setLikeCount] = useState(cachedPhoto?.likeCount ?? 0);
+  const [likedByMe, setLikedByMe] = useState(false);
+  const [likeCount, setLikeCount] = useState(0);
+
+  useEffect(() => {
+    if (!photo) return;
+    setLikedByMe(photo.likedByMe);
+    setLikeCount(photo.likeCount);
+  }, [photo]);
+
+  const photoUrl = photo?.photoUrl;
 
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const { mutate: deletePhoto, isPending: isDeleting } = useDeletePhoto(meetingId);
-  const { mutate: like } = useLikePhoto(meetingId);
-  const { mutate: unlike } = useUnlikePhoto(meetingId);
+  const { mutate: deletePhoto, isPending: isDeleting } = useDeletePhoto();
+  const { mutate: like } = useLikePhoto();
+  const { mutate: unlike } = useUnlikePhoto();
 
   const handleLike = () => {
     if (likedByMe) {
