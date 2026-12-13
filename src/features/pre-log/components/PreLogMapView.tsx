@@ -6,7 +6,26 @@ import { APIProvider, Map, AdvancedMarker, useMap } from "@vis.gl/react-google-m
 
 import PreLogPlanList from "@/features/pre-log/components/PreLogPlanList";
 import { useGetMapPlans } from "@/features/pre-log/hooks/useGetMapPlans";
-import type { PreLogPlan } from "@/features/pre-log/types";
+import type { MapPlanCategory, PreLogPlan } from "@/features/pre-log/types";
+
+const PIN_ICONS: Record<MapPlanCategory, { dark: string; active: string }> = {
+  RESTAURANT: {
+    dark: "/icons/pre-log/pins/pin-restaurant-dark.svg",
+    active: "/icons/pre-log/pins/pin-restaurant-active.svg",
+  },
+  CAFE: {
+    dark: "/icons/pre-log/pins/pin-cafe-dark.svg",
+    active: "/icons/pre-log/pins/pin-cafe-active.svg",
+  },
+  STAY: {
+    dark: "/icons/pre-log/pins/pin-stay-dark.svg",
+    active: "/icons/pre-log/pins/pin-stay-active.svg",
+  },
+  ETC: {
+    dark: "/icons/pre-log/pins/pin-etc-dark.svg",
+    active: "/icons/pre-log/pins/pin-etc-active.svg",
+  },
+};
 
 interface PreLogMapViewProps {
   meetingId: number;
@@ -28,6 +47,7 @@ function MapMarkers({ meetingId }: { meetingId: number }) {
   const { data } = useGetMapPlans(meetingId);
   const mapPlans = data?.pages.flatMap((page) => page.items) ?? [];
   const centeredRef = useRef(false);
+  const [selectedPlanId, setSelectedPlanId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!map || centeredRef.current || mapPlans.length === 0) return;
@@ -36,25 +56,39 @@ function MapMarkers({ meetingId }: { meetingId: number }) {
     centeredRef.current = true;
   }, [map, mapPlans]);
 
-  const handleMarkerClick = (lat: number, lng: number) => {
+  const handleMarkerClick = (planId: number, lat: number, lng: number) => {
     if (!map) return;
     map.panTo({ lat, lng });
     map.setZoom(17);
+    setSelectedPlanId((prev) => (prev === planId ? null : planId));
   };
 
   return (
     <>
-      {mapPlans.map((plan) => (
-        <AdvancedMarker
-          key={plan.planId}
-          position={{ lat: plan.latitude, lng: plan.longitude }}
-          title={plan.title}
-          onClick={() => handleMarkerClick(plan.latitude, plan.longitude)}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icons/pre-log/pinMarker.svg" alt="" width={36} height={36} />
-        </AdvancedMarker>
-      ))}
+      {mapPlans.map((plan) => {
+        const isSelected = selectedPlanId === plan.planId;
+        const pinSrc = isSelected
+          ? PIN_ICONS[plan.category].active
+          : PIN_ICONS[plan.category].dark;
+        return (
+          <AdvancedMarker
+            key={plan.planId}
+            position={{ lat: plan.latitude, lng: plan.longitude }}
+            title={plan.title}
+            onClick={() => handleMarkerClick(plan.planId, plan.latitude, plan.longitude)}
+          >
+            <div className="flex flex-col items-center">
+              {isSelected && (
+                <div className="mb-[6px] rounded-[100px] bg-main-mint px-[8px] py-[4px]">
+                  <span className="pretendard-sb-10 whitespace-nowrap text-black">{plan.title}</span>
+                </div>
+              )}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={pinSrc} alt="" width={36} height={48} />
+            </div>
+          </AdvancedMarker>
+        );
+      })}
     </>
   );
 }
