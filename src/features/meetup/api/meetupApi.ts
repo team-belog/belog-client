@@ -8,6 +8,7 @@ import type {
   DatePollData,
   DatePollResultsData,
   SubmitDatePollResponseRequest,
+  UpdateCandidateDatesRequest,
   MeetingDetailData,
   MeetingMembersData,
   UpdateMeetingRequest,
@@ -39,6 +40,13 @@ export async function submitDatePollResponse(
   body: SubmitDatePollResponseRequest,
 ) {
   await api.put(ENDPOINTS.meeting.myDatePollResponse(meetingId), body);
+}
+
+export async function updateCandidateDates(
+  meetingId: number,
+  body: UpdateCandidateDatesRequest,
+) {
+  await api.put(ENDPOINTS.meeting.datePollCandidates(meetingId), body);
 }
 
 export async function confirmMeetingDate(
