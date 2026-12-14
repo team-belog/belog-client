@@ -39,7 +39,9 @@ export default function MeetupNewView({ groupId }: { groupId: number }) {
   const [location, setLocation] = useState("");
   const [nights, setNights] = useState<number | null>(null);
   const [selectedMemberIds, setSelectedMemberIds] = useState<number[]>([]);
-  const [isRequested, setIsRequested] = useState(false);
+  const [requestedMeetingId, setRequestedMeetingId] = useState<number | null>(
+    null,
+  );
   const [startOption, setStartOption] = useState<MeetupStartOption | null>(null);
 
   const { data: members } = useGroupMembers(groupId);
@@ -99,15 +101,18 @@ export default function MeetupNewView({ groupId }: { groupId: number }) {
       .sort(compareAsc)
       .map((startDate) => toDateRange(startDate, addDays(startDate, nights ?? 0)));
 
-    submit({ type: "POLL", dateRanges }, () => setIsRequested(true));
+    submit({ type: "POLL", dateRanges }, setRequestedMeetingId);
   };
 
   const headerTitle = step === 4 ? "후보 날짜 등록" : "새 만남";
 
-  if (isRequested) {
+  if (requestedMeetingId !== null) {
     return (
       <MeetupRequestComplete
         onGoGroupHome={() => router.replace(`/group/${groupId}`)}
+        onSelectMyDates={() =>
+          router.replace(`/meetup/${requestedMeetingId}/respond?role=host`)
+        }
       />
     );
   }
