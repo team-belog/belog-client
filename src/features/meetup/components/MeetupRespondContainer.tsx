@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+
 import MeetupRespondView from "@/features/meetup/components/MeetupRespondView";
 import { useDatePoll } from "@/features/meetup/hooks/useDatePoll";
 import { useDatePollResults } from "@/features/meetup/hooks/useDatePollResults";
@@ -7,9 +9,12 @@ import { useSubmitDatePollResponse } from "@/features/meetup/hooks/useSubmitDate
 
 export default function MeetupRespondContainer({
   meetingId,
+  isHost,
 }: {
   meetingId: number;
+  isHost: boolean;
 }) {
+  const router = useRouter();
   const datePoll = useDatePoll(meetingId);
   // 응답 인원 표시용
   const results = useDatePollResults(meetingId);
@@ -54,7 +59,16 @@ export default function MeetupRespondContainer({
       isSubmitting={submitResponse.isPending}
       submitErrorMessage={submitResponse.error?.message}
       onSubmit={(candidateDateRangeIds) =>
-        submitResponse.mutate({ candidateDateRangeIds })
+        submitResponse.mutate(
+          { candidateDateRangeIds },
+          {
+            onSuccess: () => {
+              if (isHost) {
+                router.replace(`/meetup/${meetingId}/status?role=host`);
+              }
+            },
+          },
+        )
       }
     />
   );
