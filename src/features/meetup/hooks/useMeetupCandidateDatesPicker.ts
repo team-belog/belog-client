@@ -35,13 +35,15 @@ function getRangePosition(
 export function useMeetupCandidateDatesPicker(
   nights: number | null,
   initialMonth: Date = new Date(),
+  initialSelectedDates: Date[] = [],
 ) {
   const lastOffset = nights ?? 0;
   const today = useMemo(() => startOfDay(new Date()), []);
   const [viewMonth, setViewMonth] = useState(
     () => new Date(initialMonth.getFullYear(), initialMonth.getMonth(), 1),
   );
-  const [selectedDates, setSelectedDates] = useState<Date[]>([]); // 후보별 시작일
+  const [selectedDates, setSelectedDates] =
+    useState<Date[]>(initialSelectedDates);
 
   const days = useMemo<CalendarDay[]>(() => {
     const weeks = getMonthMatrix(
@@ -67,14 +69,12 @@ export function useMeetupCandidateDatesPicker(
     if (isBefore(date, today)) return;
 
     setSelectedDates((prev) => {
-      // 이미 후보에 포함된 날짜를 누르면 그 후보 전체를 해제
       const hit = prev.find((start) => {
         const offset = differenceInCalendarDays(date, start);
         return offset >= 0 && offset <= lastOffset;
       });
       if (hit) return prev.filter((start) => start !== hit);
 
-      // 다른 후보와 겹치는 묶음은 만들 수 없다
       const end = addDays(date, lastOffset);
       const overlaps = prev.some(
         (start) =>
