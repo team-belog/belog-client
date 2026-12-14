@@ -1,21 +1,22 @@
 name: Slack notifications
 
 on:
-  pull_request_target:
-    types: [opened, ready_for_review, closed]
+  pull_request:
+    types: [opened, ready_for_review, synchronize, closed]
   pull_request_review:
     types: [submitted]
   repository_dispatch:
     types: [vercel.deployment.promoted, vercel.deployment.error, vercel.deployment.failed]
 
-permissions:
-  contents: read
-  pull-requests: read
+permissions: {}
 
 jobs:
   notify-pr:
     if: >-
-      github.event_name == 'pull_request_target' &&
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]' &&
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
       ((github.event.action != 'closed' && !github.event.pull_request.draft) ||
        (github.event.action == 'closed' && github.event.pull_request.merged))
     runs-on: ubuntu-latest
@@ -214,7 +215,9 @@ jobs:
   wait-for-pr-thread:
     if: >-
       github.event_name == 'pull_request_review' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]' &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions:
       pull-requests: read
