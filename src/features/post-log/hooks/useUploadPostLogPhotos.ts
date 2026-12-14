@@ -17,7 +17,23 @@ async function compressImage(file: File): Promise<File> {
             canvas.height = Math.round(img.naturalHeight * scale);
             canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
             canvas.toBlob(
-                (blob) => resolve(blob ? new File([blob], file.name.replace(/\.[^.]+$/, ".webp"), { type: "image/webp" }) : file),
+                (blob) => {
+                    if (!blob) { resolve(file); return; }
+                    // Safari는 WebP 인코딩을 지원하지 않아 PNG Blob을 반환할 수 있음
+                    if (blob.type === "image/webp") {
+                        resolve(new File([blob], file.name.replace(/\.[^.]+$/, ".webp"), { type: "image/webp" }));
+                    } else {
+                        canvas.toBlob(
+                            (jpegBlob) => resolve(
+                                jpegBlob
+                                    ? new File([jpegBlob], file.name.replace(/\.[^.]+$/, ".jpg"), { type: "image/jpeg" })
+                                    : file
+                            ),
+                            "image/jpeg",
+                            0.85
+                        );
+                    }
+                },
                 "image/webp",
                 0.85
             );
