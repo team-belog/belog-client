@@ -42,7 +42,7 @@ const SHEET_TOP_INSET = 80;
 const API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
 const MAP_ID = process.env.NEXT_PUBLIC_GOOGLE_MAP_ID ?? "";
 
-function MapMarkers({ meetingId }: { meetingId: number }) {
+function MapMarkers({ meetingId, sheetHeight }: { meetingId: number, sheetHeight: number }) {
   const map = useMap();
   const { data } = useGetMapPlans(meetingId);
   const mapPlans = data?.pages.flatMap((page) => page.items) ?? [];
@@ -58,8 +58,9 @@ function MapMarkers({ meetingId }: { meetingId: number }) {
 
   const handleMarkerClick = (planId: number, lat: number, lng: number) => {
     if (!map) return;
-    map.panTo({ lat, lng });
     map.setZoom(17);
+    map.panTo({ lat, lng });
+    map.panBy(0, sheetHeight / 2);
     setSelectedPlanId((prev) => (prev === planId ? null : planId));
   };
 
@@ -138,7 +139,7 @@ export default function PreLogMapView({
           disableDefaultUI
           className="absolute inset-0"
         >
-          <MapMarkers meetingId={meetingId} />
+          <MapMarkers meetingId={meetingId} sheetHeight={sheetHeight}/>
         </Map>
       </APIProvider>
 
