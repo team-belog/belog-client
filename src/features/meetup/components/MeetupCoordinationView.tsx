@@ -25,6 +25,7 @@ interface MeetupCoordinationViewProps {
   confirmErrorMessage?: string;
   onConfirm: (candidateDateRangeId: number) => void;
   onEditCandidates: () => void;
+  onEditResponse: () => void;
 }
 
 function MemberChips({
@@ -64,6 +65,7 @@ export default function MeetupCoordinationView({
   confirmErrorMessage,
   onConfirm,
   onEditCandidates,
+  onEditResponse,
 }: MeetupCoordinationViewProps) {
   const {
     totalParticipantCount,
@@ -206,14 +208,37 @@ export default function MeetupCoordinationView({
         )}
       </div>
 
-      <Button
-        variant="primary"
-        disabled={!isHost || isConfirming || !topCandidate}
-        onClick={() => setIsConfirmModalOpen(true)}
-        className="fixed bottom-0 left-0 right-0"
-      >
-        지금 확정하기
-      </Button>
+      {isHost ? (
+        <div className="fixed bottom-0 left-0 right-0 flex h-[114px] gap-3 bg-white px-4 py-[28px]">
+          <Button
+            bare
+            variant="light"
+            disabled={false}
+            onClick={onEditResponse}
+            className="w-[114px] shrink-0 border border-[#CDD3DE] bg-sub-white text-main-black"
+          >
+            응답 수정
+          </Button>
+          <Button
+            bare
+            variant="primary"
+            disabled={isConfirming || !topCandidate}
+            onClick={() => setIsConfirmModalOpen(true)}
+            className="flex-1"
+          >
+            지금 확정하기
+          </Button>
+        </div>
+      ) : (
+        <Button
+          variant="primary"
+          disabled={false}
+          onClick={onEditResponse}
+          className="fixed bottom-0 left-0 right-0"
+        >
+          내 응답 수정
+        </Button>
+      )}
 
       <Modal
         isOpen={isConfirmModalOpen}
