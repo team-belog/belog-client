@@ -53,6 +53,9 @@ export default function MeetupCoordinationContainer({
       hasReminded={sendReminder.isSuccess}
       remindErrorMessage={sendReminder.error?.message}
       onRemind={() => sendReminder.mutate()}
+      onEditCandidates={() =>
+        router.push(`/meetup/${meetingId}/candidates/edit`)
+      }
       onConfirm={(candidateDateRangeId) =>
         confirmDate.mutate(
           { candidateDateRangeId },
