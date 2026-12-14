@@ -15,9 +15,10 @@ export default function PhotoItem({ src, likeCount = 0, likedByMe = false, onLik
 
   return (
     <div className="relative size-[80px] shrink-0" onClick={onClick}>
-      <div className="size-[80px] overflow-hidden rounded-[10px] bg-sub-gray-3">
+      <div className="relative size-[80px] overflow-hidden rounded-[10px] bg-sub-gray-3">
         {src && (
-          <Image src={src} alt="사진" fill className="object-cover rounded-[10px]" />
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={src} alt="사진" className="absolute inset-0 h-full w-full object-cover rounded-[10px]" />
         )}
         <div className="absolute inset-x-0 top-0 h-[40px] rounded-t-[10px] bg-gradient-to-b from-black/100 to-transparent" />
       </div>
