@@ -19,7 +19,7 @@ export default function PostLogPhotoPage() {
 
   const photoId = Number(id);
 
-  const { data: photo } = useGetPostLogPhoto(photoId);
+  const { data: photo, isLoading, isError } = useGetPostLogPhoto(photoId);
 
   const [likedByMe, setLikedByMe] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
@@ -86,6 +86,18 @@ export default function PostLogPhotoPage() {
       },
     });
   };
+
+  if (isLoading) return <div className="flex min-h-screen items-center justify-center">로딩 중...</div>;
+
+  if (isError) return (
+    <main className="flex h-dvh flex-col pt-[calc(60px+env(safe-area-inset-top))]">
+      <BackHeader title="Post-log" />
+      <Divider />
+      <div className="flex flex-1 items-center justify-center">
+          사진을 불러올 수 없어요
+      </div>
+    </main>
+  );
 
   return (
     <main className="flex h-dvh flex-col pt-[calc(60px+env(safe-area-inset-top))]">
