@@ -37,12 +37,27 @@ function formatTime(isoString: string): string {
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
+function ErrorState({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-4 h-[272px]">
+      <p className="pretendard-m-16 text-sub-gray-2">결제 상세 내역을 불러오지 못했어요</p>
+      <button
+        onClick={onRetry}
+        className="flex items-center gap-2 px-[17px] py-[12px] border border-sub-gray-3 rounded-[24px] bg-white pretendard-m-16 text-sub-gray-2"
+      >
+        <img src="/icons/bill-log/retry.svg" alt="" width={14} height={14} />
+        다시 시도하기
+      </button>
+    </div>
+  );
+}
+
 export default function SettlementDetailSheet({
   isOpen,
   settlementRequestId,
   onClose,
 }: SettlementDetailSheetProps) {
-  const { data, isLoading } = useGetSettlementDetail(settlementRequestId, isOpen);
+  const { data, isLoading, isError, refetch } = useGetSettlementDetail(settlementRequestId, isOpen);
 
   if (!isOpen) return null;
 
@@ -59,6 +74,8 @@ export default function SettlementDetailSheet({
 
         {isLoading ? (
           <div className="flex justify-center py-6 pretendard-m-16 text-sub-gray-2">불러오는 중...</div>
+        ) : isError ? (
+          <ErrorState onRetry={() => refetch()} />
         ) : (
           <div className="overflow-y-auto flex-1 min-h-0 flex flex-col gap-[24px]">
             {groupByDate(data?.transactions ?? []).map((group) => (
