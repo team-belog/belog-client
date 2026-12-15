@@ -62,7 +62,13 @@ export default function ProfileEditPage() {
     bank !== (bankAccount?.bankCode ?? "") ||
     accountNumber !== (bankAccount?.accountNumber ?? "");
 
-  const nicknameChanged = nicknameStatus === "available" && nickname !== profile?.nickname;
+  const nicknameChanged = nickname !== profile?.nickname;
+  const needsNicknameCheck = nicknameChanged && nicknameStatus !== "available";
+  const canSave =
+    !!profile &&
+    !needsNicknameCheck &&
+    (nicknameChanged || !!selectedFile || bankChanged) &&
+    !isPending;
 
   const submitUpdate = (profileImageObjectKey?: string) => {
     const updatedFields = [
@@ -104,6 +110,8 @@ export default function ProfileEditPage() {
   };
 
   const handleSave = () => {
+    if (!canSave) return;
+
     if (selectedFile) {
       getUploadUrl(
         { contentType: selectedFile.type, fileSize: selectedFile.size },
@@ -145,6 +153,11 @@ export default function ProfileEditPage() {
         </button>
       </div>
       <NicknameField value={nickname} onChange={setNickname} onStatusChange={setNicknameStatus} />
+      {profile && needsNicknameCheck && nicknameStatus === "idle" && (
+        <p className="mx-4 mt-2 pretendard-m-12 text-sub-gray-1" role="status">
+          닉네임을 변경하려면 중복확인을 완료해 주세요.
+        </p>
+      )}
       <div className="mt-[30px] flex flex-col gap-[20px] pb-[114px]">
         <p className="mx-4 pretendard-sb-16 text-main-black">정산받을 계좌</p>
         <div className="flex flex-col gap-[30px]">
@@ -155,7 +168,7 @@ export default function ProfileEditPage() {
       <Button
         className="fixed bottom-0"
         variant="primary"
-        disabled={(nicknameStatus !== "available" && !selectedFile && !bankChanged) || isPending}
+        disabled={!canSave}
         onClick={handleSave}
       >
         {isPending ? "저장 중..." : "저장하기"}
