@@ -3,7 +3,10 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
+import { usePreLogPlanDetail } from "@/features/pre-log/hooks/usePreLogPlanDetail";
+
 interface PreLogPlaceMenuProps {
+  planId: number;
   canDelete: boolean;
   onOpen?: () => void;
   onDelete?: () => void;
@@ -11,6 +14,7 @@ interface PreLogPlaceMenuProps {
 }
 
 export default function PreLogPlaceMenu({
+  planId,
   canDelete,
   onOpen,
   onDelete,
@@ -19,11 +23,18 @@ export default function PreLogPlaceMenu({
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const { data: detail, isError } = usePreLogPlanDetail(
+    planId,
+    isMenuOpen && canDelete,
+  );
+  const canEdit = canDelete && (detail?.canEdit ?? isError);
+
+  useEffect(() => {
+    if (isMenuOpen) menuRef.current?.scrollIntoView({ block: "nearest" });
+  }, [isMenuOpen, canEdit]);
 
   useEffect(() => {
     if (!isMenuOpen) return;
-
-    menuRef.current?.scrollIntoView({ block: "nearest" });
 
     const handlePointerDown = (event: PointerEvent) => {
       if (!containerRef.current?.contains(event.target as Node)) {
@@ -65,7 +76,7 @@ export default function PreLogPlaceMenu({
       width: 11.667,
       height: 11.667,
       onSelect: onEdit,
-      isVisible: true,
+      isVisible: canEdit,
     },
   ].filter((item) => item.isVisible);
 

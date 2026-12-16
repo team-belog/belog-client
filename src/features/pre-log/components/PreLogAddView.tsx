@@ -18,7 +18,11 @@ import { isHttpUrl } from "@/features/pre-log/utils/mapUrl";
 interface PreLogAddViewProps {
   headerTitle?: string;
   submitLabel?: string;
-  initialPlan?: PreLogPlan;
+  initialPlan?: Pick<
+    PreLogPlan,
+    "type" | "category" | "title" | "url" | "content"
+  >;
+  allowUnchangedSubmit?: boolean;
   isSubmitting?: boolean;
   errorMessage?: string;
   onCancel?: () => void;
@@ -31,6 +35,7 @@ export default function PreLogAddView({
   headerTitle = "계획 추가",
   submitLabel = "추가",
   initialPlan,
+  allowUnchangedSubmit = false,
   isSubmitting = false,
   errorMessage,
   onCancel,
@@ -65,13 +70,17 @@ export default function PreLogAddView({
 
   const isChanged =
     !initialPlan ||
-    isLinkMode !== (initialPlan.type === "LOCATION") ||
     category !== initialPlan.category ||
     title.trim() !== initialPlan.title.trim() ||
     (isLinkMode
       ? url.trim() !== (initialPlan.url ?? "").trim()
       : content.trim() !== (initialPlan.content ?? "").trim());
-  const canSubmit = isValid && isChanged && !isSubmitting;
+  const canSubmit =
+    isValid && (isChanged || allowUnchangedSubmit) && !isSubmitting;
+
+  const handleModeChange = (index: number) => {
+    if (!initialPlan) setModeIndex(index);
+  };
 
   const handleCancel = () => {
     if (onCancel) {
@@ -108,7 +117,7 @@ export default function PreLogAddView({
       <TabBar
         tabs={MODE_TABS}
         activeIndex={modeIndex}
-        onChange={setModeIndex}
+        onChange={handleModeChange}
       />
 
       <div className="mt-5 flex flex-col gap-[30px]">

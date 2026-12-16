@@ -87,6 +87,7 @@ export default function PreLogPlaceItem({
           </span>
         </button>
         <PreLogPlaceMenu
+          planId={plan.planId}
           canDelete={canDelete}
           onOpen={() => onClick?.(plan)}
           onDelete={() => onDelete?.(plan)}
