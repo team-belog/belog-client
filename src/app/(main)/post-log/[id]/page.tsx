@@ -34,8 +34,8 @@ export default function PostLogPhotoPage() {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { mutate: deletePhoto, isPending: isDeleting } = useDeletePhoto();
-  const { mutate: like } = useLikePhoto();
-  const { mutate: unlike } = useUnlikePhoto();
+  const { mutate: like } = useLikePhoto(photo?.meetingId);
+  const { mutate: unlike } = useUnlikePhoto(photo?.meetingId);
 
   const handleLike = () => {
     if (likedByMe) {
