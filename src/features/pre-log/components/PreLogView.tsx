@@ -39,9 +39,7 @@ interface PreLogViewProps {
   deletePlanErrorMessage?: string;
   onDeletePlan: (planId: number, options?: { onSuccess?: () => void }) => void;
   onCancelDeletePlan: () => void;
-  // pinned: 변경 후 상태
   onTogglePlanPin: (input: { planId: number; pinned: boolean }) => void;
-  // liked: 변경 후 상태
   onTogglePlanLike: (input: { planId: number; liked: boolean }) => void;
 }
 
@@ -82,7 +80,6 @@ export default function PreLogView({
     ? draft
     : toDraft(meeting);
 
-  // 일정 조율 중인 만남은 일정이 없고, 종료된 만남은 일정을 바꿀 수 없음
   const canEditDates =
     meeting.meetingStatus === "CONFIRMED" && !meeting.isEnded;
 
@@ -92,7 +89,6 @@ export default function PreLogView({
     dDay: startDate
       ? differenceInCalendarDays(parseISO(startDate), new Date())
       : null,
-    // formatDateRange가 기간을 한 문자열로 만들어 주므로 endDate는 비워 둠
     startDate:
       startDate && endDate
         ? formatDateRange({ startDate, endDate })
@@ -161,6 +157,12 @@ export default function PreLogView({
     }
     router.push(
       `/pre-log/memo?meetingId=${meeting.meetingId}&planId=${plan.planId}`,
+    );
+  };
+
+  const handleEditPlan = (plan: PreLogPlan) => {
+    router.push(
+      `/pre-log/edit?meetingId=${meeting.meetingId}&planId=${plan.planId}`,
     );
   };
 
@@ -243,9 +245,10 @@ export default function PreLogView({
             filter={categoryFilter}
             onSelectPlan={handleSelectPlan}
             onDeletePlan={setDeleteTarget}
+            onEditPlan={handleEditPlan}
             onTogglePlanPin={handleTogglePin}
             onLikePlan={handleToggleLike}
-            className="flex flex-col gap-[30px] pt-[37px]"
+            className="flex flex-col gap-5 pt-[25px]"
           />
         </>
       ) : (
@@ -253,6 +256,7 @@ export default function PreLogView({
           meetingId={meeting.meetingId}
           onSelectPlan={handleSelectPlan}
           onDeletePlan={setDeleteTarget}
+          onEditPlan={handleEditPlan}
           onTogglePlanPin={handleTogglePin}
           onLikePlan={handleToggleLike}
         />

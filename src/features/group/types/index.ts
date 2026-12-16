@@ -68,10 +68,19 @@ export type GroupDetailData = {
   coverImageUrl: string | null;
   inviteCode: string;
   memberCount: number;
+  members: GroupDetailMemberDto[];
   canEditCoverImage: boolean;
   canDeleteGroup: boolean;
   schedulingMeetings: SchedulingMeetingDto[];
   activeMeetings: GroupMeetingDto[];
+};
+
+export type GroupDetailMemberDto = {
+  groupMemberId: number;
+  nickname: string;
+  profileImageUrl: string | null;
+  role: "OWNER" | "MEMBER";
+  isMe: boolean;
 };
 
 export type GroupMeetingDto = {

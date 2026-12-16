@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 
 import PreLogMemoDetailView from "@/features/pre-log/components/PreLogMemoDetailView";
-import { usePreLogMemoDetail } from "@/features/pre-log/hooks/usePreLogMemoDetail";
+import { usePreLogPlanDetail } from "@/features/pre-log/hooks/usePreLogPlanDetail";
 import { useUpdatePreLogPlan } from "@/features/pre-log/hooks/useUpdatePreLogPlan";
 
 interface PreLogMemoDetailContainerProps {
@@ -16,7 +16,7 @@ export default function PreLogMemoDetailContainer({
   planId,
 }: PreLogMemoDetailContainerProps) {
   const router = useRouter();
-  const { data, isPending, isError, error, refetch } = usePreLogMemoDetail(planId);
+  const { data, isPending, isError, error, refetch } = usePreLogPlanDetail(planId);
   const updatePlan = useUpdatePreLogPlan(planId);
 
   if (isPending) {
@@ -27,7 +27,6 @@ export default function PreLogMemoDetailContainer({
     );
   }
 
-  // 위치 계획 ID처럼 상세 조회를 지원하지 않는 경우도 서버 메시지를 그대로 안내
   if (isError) {
     return (
       <div className="flex flex-col items-center gap-3 pt-[25px]">
@@ -52,9 +51,26 @@ export default function PreLogMemoDetailContainer({
     );
   }
 
+  if (data.type !== "MEMO") {
+    return (
+      <div className="flex flex-col items-center gap-3 pt-[25px]">
+        <p className="pretendard-m-15 text-sub-gray-2">
+          메모 계획이 아니에요
+        </p>
+        <button
+          type="button"
+          onClick={() => router.replace(`/pre-log?meetingId=${meetingId}`)}
+          className="pretendard-m-15 text-main-black underline"
+        >
+          목록으로 돌아가기
+        </button>
+      </div>
+    );
+  }
+
   return (
     <PreLogMemoDetailView
-      memo={data}
+      memo={{ ...data, content: data.content ?? "" }}
       isSubmitting={updatePlan.isPending}
       errorMessage={updatePlan.error?.message}
       onSubmit={updatePlan.mutate}

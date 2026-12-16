@@ -4,17 +4,20 @@ import CalendarGrid from "@/components/layout/CalendarGrid";
 import CalendarMonthNav from "@/components/layout/CalendarMonthNav";
 import CalendarWeekdays from "@/components/layout/CalendarWeekdays";
 import Button from "@/components/ui/Button";
-import { useMeetupCandidateDatesPicker } from "@/features/meetup/hooks/useMeetupCandidateDatesPicker";
+import {
+  MAX_CANDIDATE_COUNT,
+  useMeetupCandidateDatesPicker,
+} from "@/features/meetup/hooks/useMeetupCandidateDatesPicker";
 
-// 후보 일정은 2~10개 (최대 개수는 useMeetupCandidateDatesPicker에서 제한)
 const MIN_CANDIDATE_COUNT = 2;
 
 interface MeetupStep4CoordinateProps {
-  /** 박 수. null = 미정, 0 = 무박 */
   nights: number | null;
   isSubmitting: boolean;
   errorMessage?: string;
-  /** 후보별 시작일 */
+  initialStartDates?: Date[];
+  submitLabel?: string;
+  submittingLabel?: string;
   onSubmit: (startDates: Date[]) => void;
 }
 
@@ -22,16 +25,34 @@ export default function MeetupStep4Coordinate({
   nights,
   isSubmitting,
   errorMessage,
+  initialStartDates,
+  submitLabel = "멤버에게 물어보기",
+  submittingLabel = "보내는 중...",
   onSubmit,
 }: MeetupStep4CoordinateProps) {
-  const { monthLabel, days, selectedDates, goToPrevMonth, goToNextMonth, toggleDate } =
-    useMeetupCandidateDatesPicker(nights);
+  const {
+    monthLabel,
+    days,
+    selectedDates,
+    goToPrevMonth,
+    goToNextMonth,
+    toggleDate,
+  } = useMeetupCandidateDatesPicker(
+    nights,
+    initialStartDates?.[0],
+    initialStartDates,
+  );
 
   return (
     <div className="flex flex-col gap-6 px-4 pb-[114px] pt-3">
-      <h1 className="pretendard-sb-18 text-main-black">
-        후보 날짜를 선택해주세요
-      </h1>
+      <div className="flex items-center justify-between">
+        <h1 className="pretendard-sb-18 text-main-black">
+          후보 날짜를 선택해주세요
+        </h1>
+        <span className="pretendard-sb-18 text-main-mint">
+          {selectedDates.length}/{MAX_CANDIDATE_COUNT}
+        </span>
+      </div>
 
       <div className="flex flex-col gap-[22px]">
         <CalendarMonthNav
@@ -56,7 +77,7 @@ export default function MeetupStep4Coordinate({
           disabled={selectedDates.length < MIN_CANDIDATE_COUNT || isSubmitting}
           onClick={() => onSubmit(selectedDates)}
         >
-          {isSubmitting ? "보내는 중..." : "멤버에게 물어보기"}
+          {isSubmitting ? submittingLabel : submitLabel}
         </Button>
       </div>
     </div>

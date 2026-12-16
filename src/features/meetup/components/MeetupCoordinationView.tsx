@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 
 import BackHeader from "@/components/layout/BackHeader";
@@ -23,6 +24,8 @@ interface MeetupCoordinationViewProps {
   isConfirming: boolean;
   confirmErrorMessage?: string;
   onConfirm: (candidateDateRangeId: number) => void;
+  onEditCandidates: () => void;
+  onEditResponse: () => void;
 }
 
 function MemberChips({
@@ -61,6 +64,8 @@ export default function MeetupCoordinationView({
   isConfirming,
   confirmErrorMessage,
   onConfirm,
+  onEditCandidates,
+  onEditResponse,
 }: MeetupCoordinationViewProps) {
   const {
     totalParticipantCount,
@@ -69,7 +74,6 @@ export default function MeetupCoordinationView({
   } = results;
   const unrespondedCount = totalParticipantCount - respondedParticipantCount;
   const [openId, setOpenId] = useState<number | null>(null);
-  // 별도 선택 UI가 없어 현재 1위(동순위면 먼저 나온) 후보 일정을 확정
   const topCandidate = candidateDateResults.reduce<
     (typeof candidateDateResults)[number] | undefined
   >((top, item) => (!top || item.rank < top.rank ? item : top), undefined);
@@ -95,13 +99,32 @@ export default function MeetupCoordinationView({
           </div>
         )}
 
-        <div className="flex flex-col gap-[9px] px-[3px]">
-          <p className="pretendard-sb-18 text-main-black">날짜별 가능 인원</p>
-          <p className="pretendard-m-15 text-sub-gray-1">
-            현재까지 {totalParticipantCount}명 중{" "}
-            <span className="text-main-mint">{respondedParticipantCount}</span>
-            명이 응답했어요
-          </p>
+        <div className="flex items-center justify-between px-[3px]">
+          <div className="flex flex-col gap-[9px]">
+            <p className="pretendard-sb-18 text-main-black">날짜별 가능 인원</p>
+            <p className="pretendard-m-15 text-sub-gray-1">
+              현재까지 {totalParticipantCount}명 중{" "}
+              <span className="text-main-mint">
+                {respondedParticipantCount}
+              </span>
+              명이 응답했어요
+            </p>
+          </div>
+          {isHost && (
+            <button
+              type="button"
+              aria-label="후보 날짜 수정"
+              onClick={onEditCandidates}
+              className="shrink-0"
+            >
+              <Image
+                src="/icons/meetup/edit-candidate.svg"
+                alt=""
+                width={40}
+                height={40}
+              />
+            </button>
+          )}
         </div>
 
         <ul className="mt-5 flex flex-col gap-[10px]">
@@ -185,14 +208,37 @@ export default function MeetupCoordinationView({
         )}
       </div>
 
-      <Button
-        variant="primary"
-        disabled={!isHost || isConfirming || !topCandidate}
-        onClick={() => setIsConfirmModalOpen(true)}
-        className="fixed bottom-0 left-0 right-0"
-      >
-        지금 확정하기
-      </Button>
+      {isHost ? (
+        <div className="fixed bottom-0 left-0 right-0 flex h-[114px] gap-3 bg-white px-4 py-[28px]">
+          <Button
+            bare
+            variant="light"
+            disabled={false}
+            onClick={onEditResponse}
+            className="w-[114px] shrink-0 border border-[#CDD3DE] bg-sub-white text-main-black"
+          >
+            응답 수정
+          </Button>
+          <Button
+            bare
+            variant="primary"
+            disabled={isConfirming || !topCandidate}
+            onClick={() => setIsConfirmModalOpen(true)}
+            className="flex-1"
+          >
+            지금 확정하기
+          </Button>
+        </div>
+      ) : (
+        <Button
+          variant="primary"
+          disabled={false}
+          onClick={onEditResponse}
+          className="fixed bottom-0 left-0 right-0"
+        >
+          내 응답 수정
+        </Button>
+      )}
 
       <Modal
         isOpen={isConfirmModalOpen}

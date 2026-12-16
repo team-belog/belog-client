@@ -12,6 +12,7 @@ interface PreLogMapViewProps {
   meetingId: number;
   onSelectPlan?: (plan: PreLogPlan) => void;
   onDeletePlan?: (plan: PreLogPlan) => void;
+  onEditPlan?: (plan: PreLogPlan) => void;
   onTogglePlanPin?: (plan: PreLogPlan) => void;
   onLikePlan?: (plan: PreLogPlan) => void;
 }
@@ -24,6 +25,7 @@ export default function PreLogMapView({
   meetingId,
   onSelectPlan,
   onDeletePlan,
+  onEditPlan,
   onTogglePlanPin,
   onLikePlan,
 }: PreLogMapViewProps) {
@@ -34,7 +36,6 @@ export default function PreLogMapView({
   const [sheetHeight, setSheetHeight] = useState(SHEET_DEFAULT_HEIGHT);
   const [mapReady, setMapReady] = useState(false);
 
-  // 지도 마커는 좌표가 있는 지도 계획 목록으로, 하단 시트는 좋아요·고정·삭제가 가능한 계획 목록으로 표시
   const { data } = useGetMapPlans(meetingId);
   const mapPlans = data?.pages.flatMap((page) => page.items) ?? [];
 
@@ -45,7 +46,7 @@ export default function PreLogMapView({
     if (!kakao?.maps) return;
     kakao.maps.load(() => {
       mapInstanceRef.current = new kakao.maps.Map(container, {
-        center: new kakao.maps.LatLng(37.5665, 126.9780),
+        center: new kakao.maps.LatLng(37.5665, 126.978),
         level: 5,
       });
       setMapReady(true);
@@ -58,7 +59,7 @@ export default function PreLogMapView({
     if (!mapReady || !map || !kakao || mapPlans.length === 0) return;
     const markerImage = new kakao.maps.MarkerImage(
       "/icons/pre-log/pinMarker.svg",
-      new kakao.maps.Size(36, 36)
+      new kakao.maps.Size(36, 36),
     );
 
     mapPlans.forEach((plan) => {
@@ -95,7 +96,7 @@ export default function PreLogMapView({
     if (window.kakao?.maps) {
       initMap();
     }
-  },[])
+  }, []);
 
   return (
     <div
@@ -131,11 +132,12 @@ export default function PreLogMapView({
           filter="all"
           onSelectPlan={onSelectPlan}
           onDeletePlan={onDeletePlan}
+          onEditPlan={onEditPlan}
           onTogglePlanPin={onTogglePlanPin}
           onLikePlan={onLikePlan}
           emptyMessage="아직 등록된 목록이 없어요"
           emptyClassName="py-[40px]"
-          className="scrollbar-none flex flex-1 flex-col gap-[30px] overflow-y-auto overscroll-contain"
+          className="scrollbar-none flex flex-1 flex-col gap-5 overflow-y-auto overscroll-contain"
         />
       </div>
     </div>

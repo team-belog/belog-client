@@ -32,6 +32,7 @@ const STATIC_PAGE_PATHS = new Set([
   "/meetup/new",
   "/pre-log",
   "/pre-log/new",
+  "/pre-log/edit",
   "/pre-log/memo",
   "/post-log",
   "/post-log/ticket",
