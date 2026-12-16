@@ -14,6 +14,7 @@ import type {
   PreLogPlanLikeData,
   PreLogPlansData,
 } from "@/features/pre-log/types";
+import { track } from "@/lib/amplitude";
 
 type PreLogPlansCache = InfiniteData<PreLogPlansData, string | undefined>;
 
@@ -67,13 +68,15 @@ export function useTogglePreLogPlanLike(meetingId: number) {
 
       return { previous };
     },
-    onError: (_error, _input, context) => {
-      context?.previous.forEach(([key, data]) => {
-        queryClient.setQueryData(key, data);
-      });
+    onError: (_error, { planId, liked }) => {
+      updatePlan(planId, (plan) => ({
+        likedByMe: !liked,
+        likeCount: plan.likeCount + (liked ? -1 : 1),
+      }));
     },
     // 다른 멤버의 좋아요까지 반영된 서버 값으로 맞춤
-    onSuccess: ({ planId, likedByMe, likeCount }) => {
+    onSuccess: ({ planId, likedByMe, likeCount }, { liked }) => {
+      track(liked ? "Plan Liked" : "Plan Unliked", { plan_id: String(planId) });
       updatePlan(planId, () => ({ likedByMe, likeCount }));
     },
   });

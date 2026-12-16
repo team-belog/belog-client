@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 
 import BackHeader from "@/components/layout/BackHeader";
 import Divider from "@/components/layout/Divider";
@@ -12,18 +12,25 @@ import { useDeletePhoto } from "@/features/post-log/hooks/useDeletePhoto";
 import PostLogLikeButton from "@/features/post-log/components/PostLogLikeButton";
 import { useLikePhoto } from "@/features/post-log/hooks/useLikePhoto";
 import { useUnlikePhoto } from "@/features/post-log/hooks/useUnLikePhoto";
+import type { PostLogPhotoListResponse } from "@/features/post-log/types";
 
 export default function PostLogPhotoPage() {
   const { id } = useParams<{ id: string }>();
   const searchParams = useSearchParams();
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   const photoId = Number(id);
   const photoUrl = searchParams.get("photoUrl");
   const meetingId = Number(searchParams.get("meetingId"));
 
-  const [likedByMe, setLikedByMe] = useState(searchParams.get("likedByMe") === "true");
-  const [likeCount, setLikeCount] = useState(Number(searchParams.get("likeCount") ?? 0));
+  const cachedPhoto = queryClient
+    .getQueriesData<InfiniteData<PostLogPhotoListResponse>>({ queryKey: ["postLogPhotoList", meetingId] })
+    .flatMap(([, data]) => data?.pages.flatMap((p) => p.days.flatMap((d) => d.photos)) ?? [])
+    .find((photo) => photo.photoId === photoId);
+
+  const [likedByMe, setLikedByMe] = useState(cachedPhoto?.likedByMe ?? false);
+  const [likeCount, setLikeCount] = useState(cachedPhoto?.likeCount ?? 0);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { mutate: deletePhoto, isPending: isDeleting } = useDeletePhoto(meetingId);
@@ -81,20 +88,23 @@ export default function PostLogPhotoPage() {
   };
 
   return (
-    <main className="flex h-dvh flex-col pt-[60px]">
+    <main className="flex h-dvh flex-col pt-[calc(60px+env(safe-area-inset-top))]">
       <BackHeader title="Post-log" />
       <Divider />
-      <div className="flex flex-1 items-center justify-center">
-        <div className="relative aspect-square w-full">
-          {photoUrl && (
-            <Image src={photoUrl} alt="사진" fill className="object-cover" />
-          )}
-          <div className="absolute bottom-[18px] right-[16px]">
-            <PostLogLikeButton likeCount={likeCount} likedByMe={likedByMe} onLike={handleLike} />
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+        {photoUrl && (
+          <div className="grid grid-cols-1 grid-rows-1 h-full w-full">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={photoUrl} alt="사진" className="col-start-1 row-start-1 h-full w-full object-contain" />
+            <div className="col-start-1 row-start-1 flex items-end justify-end pb-[18px] pr-[16px] pointer-events-none">
+              <div className="pointer-events-auto">
+                <PostLogLikeButton likeCount={likeCount} likedByMe={likedByMe} onLike={handleLike} />
+              </div>
+            </div>
           </div>
-        </div>
+        )}
       </div>
-      <div className="flex gap-[8px] px-4 pb-4">
+      <div className="flex gap-[8px] px-4 pb-4" style={{ paddingBottom: "max(16px, env(safe-area-inset-bottom))" }}>
         <Button bare variant="light"
           disabled={isDeleting}
           onClick={() => setIsModalOpen(true)}

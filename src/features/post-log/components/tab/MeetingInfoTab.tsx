@@ -36,8 +36,8 @@ export default function MeetingInfoTab() {
 
   const dateRange = meetingInfo
     ? meetingInfo.startDate === meetingInfo.endDate
-      ? meetingInfo.startDate
-      : `${meetingInfo.startDate} - ${meetingInfo.endDate}`
+      ? (meetingInfo.startDate ?? "")
+      : `${meetingInfo.startDate ?? ""} - ${meetingInfo.endDate ?? ""}`
     : "";
   const totalAmount = meetingInfo?.settlement?.totalAmounts?.map((a) => `${a.amount.toLocaleString()} ${a.currency}`).join(" / ") ?? "-";
 
@@ -57,7 +57,8 @@ export default function MeetingInfoTab() {
             value={memo}
             onChange={(e) => setMemo(e.target.value.slice(0, MAX_MEMO))}
             placeholder="티켓에 들어갈 우리의 추억을 기록해 보세요"
-            className="pretendard-m-14 h-[60px] w-full resize-none bg-transparent text-main-black outline-none placeholder:text-sub-gray-2"
+            disabled={meetingInfo?.ticketCreated}
+            className="pretendard-m-14 h-[60px] w-full resize-none bg-transparent text-main-black outline-none placeholder:text-sub-gray-2 disabled:cursor-not-allowed"
           />
           <p className="pretendard-m-12 absolute bottom-4 right-4 text-sub-gray-2">
             {memo.length}/{MAX_MEMO}
@@ -85,7 +86,7 @@ export default function MeetingInfoTab() {
       <div className="fixed bottom-0 left-0 right-0 flex h-[114px] gap-[9px] bg-white px-4 py-[28px]">
         {meetingInfo?.ticketCreated ? (
           <Button bare variant="primary"
-            disabled={false}
+           
             onClick={() => router.push(`/post-log/ticket?ticketId=${meetingInfo.ticketId}`)}
             className="flex-1">
             티켓 조회

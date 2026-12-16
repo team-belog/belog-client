@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 import BackHeader from "@/components/layout/BackHeader";
@@ -9,13 +9,31 @@ import Button from "@/components/ui/Button";
 import PostLogTicketCard from "@/features/post-log/components/PostLogTicketCard";
 
 import { useGetPostLogTicket } from "@/features/post-log/hooks/useGetPostLogTicket";
-import domtoimage from "dom-to-image-more";
+import { drawTicketToCanvas } from "@/features/post-log/utils/drawTicketCanvas";
+import { track } from "@/lib/amplitude";
 
 function TicketContent() {
   const searchParams = useSearchParams();
   const ticketId = searchParams.get("ticketId") ? Number(searchParams.get("ticketId")) : null;
 
   const { data: ticket, isLoading } = useGetPostLogTicket(ticketId);
+  const [isSaving, setIsSaving] = useState(false);
+  const coverImgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    if (ticket) {
+      track("Postlog Ticket Viewed", { ticket_id: String(ticket.ticketId) });
+    }
+  }, [ticket]);
+
+  useEffect(() => {
+    if (!ticket?.coverPhotoUrl) return;
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.src = `/api/image-proxy?url=${encodeURIComponent(ticket.coverPhotoUrl)}`;
+    img.onload = () => { coverImgRef.current = img; };
+    return () => { coverImgRef.current = null; };
+  }, [ticket?.coverPhotoUrl]);
 
   const handleShare = async () => {
     if (navigator.share) {
@@ -28,69 +46,50 @@ function TicketContent() {
   };
 
   const handleSave = async () => {
-    const el = document.getElementById("ticket");
-    if (!el) return;
+    if (!ticket || isSaving) return;
+    setIsSaving(true);
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
     try {
-      // 외부 이미지(S3 등)를 base64로 변환해서 CORS 문제 없이 캡처
-      const imgs = Array.from(el.querySelectorAll("img"));
-      const originalSrcs = imgs.map((img) => img.src);
-      await Promise.all(
-        imgs.map(async (img) => {
-          try {
-            const res = await fetch(img.src, { mode: "cors" });
-            const blob = await res.blob();
-            const base64 = await new Promise<string>((resolve) => {
-              const reader = new FileReader();
-              reader.onload = () => resolve(reader.result as string);
-              reader.readAsDataURL(blob);
-            });
-            img.src = base64;
-          } catch {
-            // CORS 실패 시 원본 유지
-          }
-        })
-      );
-      const dataUrl = await domtoimage.toPng(el, { scale: 2 });
-      // 원본 src 복원
-      imgs.forEach((img, i) => { img.src = originalSrcs[i]; });
-      const res = await fetch(dataUrl);
-      const blob = await res.blob();
+      const blob = await drawTicketToCanvas(ticket, coverImgRef.current);
       const file = new File([blob], "ticket.png", { type: "image/png" });
 
-      // iOS PWA: Web Share API로 공유 시트 열기 → "사진 저장"으로 갤러리에 저장
       const isMobile = /iphone|ipad|ipod|android/i.test(navigator.userAgent);
       if (isMobile && navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file] });
         return;
       }
 
-      // 데스크톱 fallback
+      const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.download = "ticket.png";
-      link.href = dataUrl;
+      link.href = url;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-    } catch {
-      // 사용자가 공유 취소하거나 오류 발생 시 무시
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      const isAbort = err instanceof Error && (err.name === "AbortError" || err.message.includes("cancel"));
+      if (!isAbort) console.error("[handleSave]", err);
+    } finally {
+      setIsSaving(false);
     }
   };
 
   if (isLoading) return <div className="flex items-center justify-center h-dvh">로딩 중...</div>;
 
   return (
-    <main className="flex h-dvh flex-col pt-[60px]">
+    <main className="pt-[60px] flex h-dvh flex-col">
       <BackHeader title="티켓" onShare={handleShare} />
       <Divider />
-      <div className="mt-[34px] flex items-center justify-center px-[42px]">
+      <div className="flex flex-col flex-1 min-h-0 overflow-y-auto px-[42px] py-[24px]">
         {ticket && (
-          <div id="ticket" className="w-full">
+          <div className="w-full my-auto pb-[100px]">
             <PostLogTicketCard ticket={ticket} />
           </div>
         )}
       </div>
-      <Button variant="primary" disabled={false} onClick={handleSave} className="fixed bottom-0">
-        갤러리에 저장
+      <Button variant="primary" onClick={handleSave} disabled={isSaving} className="fixed bottom-0">
+        {isSaving ? "저장 중..." : "갤러리에 저장"}
       </Button>
     </main>
   );

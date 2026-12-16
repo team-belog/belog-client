@@ -13,25 +13,17 @@ function BubbleDayCell({
   onSelect,
 }: Pick<CalendarDayCellProps, "day" | "onSelect">) {
   const hasCircle =
-    day.isToday ||
     day.rangePosition === "single" ||
     day.rangePosition === "start" ||
-    day.rangePosition === "end";
+    day.rangePosition === "end" ||
+    day.rangePosition === "joint";
 
-  const hasBar =
-    day.rangePosition === "middle" ||
-    day.rangePosition === "start" ||
-    day.rangePosition === "end";
+  // 띠를 왼쪽/오른쪽 절반으로 나눠 그린다
+  const hasLeftBar = day.rangePosition === "end" || day.rangePosition === "middle" || day.rangePosition === "joint";
+  const hasRightBar = day.rangePosition === "start" || day.rangePosition === "middle" || day.rangePosition === "joint";
+  const overlapCount = day.overlapCount ?? 0;
 
-  const barPositionClass =
-    day.rangePosition === "start"
-      ? "left-1/2 right-0"
-      : day.rangePosition === "end"
-        ? "left-0 right-1/2"
-        : "left-0 right-0";
-
-  const circleColorClass = day.isToday ? "bg-main-black" : "bg-main-mint";
-
+  // 오늘은 일정 여부와 관계없이 검정 원으로 표시한다
   const textColorClass = day.isToday
     ? "pretendard-sb-15 text-main-white"
     : hasCircle
@@ -47,18 +39,42 @@ function BubbleDayCell({
       disabled={!day.isCurrentMonth}
       className="relative flex h-[34px] w-full items-center justify-center disabled:cursor-default"
     >
-      {hasBar && (
+      {hasLeftBar && (
         <span
           aria-hidden
-          className={`absolute inset-y-0 bg-main-mint/40 ${barPositionClass}`}
+          className="absolute inset-y-0 left-0 right-1/2 bg-main-mint/40"
+        />
+      )}
+      {hasRightBar && (
+        <span
+          aria-hidden
+          className="absolute inset-y-0 left-1/2 right-0 bg-main-mint/40"
         />
       )}
 
-      {hasCircle && (
+      {/* 일정이 겹치는 날은 날짜 위에 점 + 겹친 일정 수(+N)를 표시한다 (점이 날짜 중앙에 오도록 정렬) */}
+      {overlapCount > 0 && (
+        <span
+          aria-label={`일정 ${overlapCount}개 겹침`}
+          className="absolute bottom-[calc(100%+6px)] left-1/2 flex h-[10px] -translate-x-[3px] items-center gap-[2px]"
+        >
+          <span aria-hidden className="size-[6px] rounded-full bg-main-mint" />
+          <span className="pretendard-sb-8 text-main-mint">+{overlapCount}</span>
+        </span>
+      )}
+
+      {day.isToday ? (
         <span
           aria-hidden
-          className={`absolute left-1/2 top-1/2 size-[34px] -translate-x-1/2 -translate-y-1/2 rounded-full ${circleColorClass}`}
+          className="absolute left-1/2 top-1/2 size-[34px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-main-black"
         />
+      ) : (
+        hasCircle && (
+          <span
+            aria-hidden
+            className="absolute left-1/2 top-1/2 size-[34px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-main-mint"
+          />
+        )
       )}
 
       <p className={`relative z-10 ${textColorClass}`}>{day.date.getDate()}</p>
