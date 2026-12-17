@@ -3,13 +3,14 @@ import { unlikePhoto } from "@/features/post-log/api/postLogApi";
 import type { LikePhotoResponse, PostLogPhotoListResponse } from "@/features/post-log/types";
 import { track } from "@/lib/amplitude";
 
-export function useUnlikePhoto(meetingId: number) {
+export function useUnlikePhoto(meetingId?: number) {
     const queryClient = useQueryClient();
 
     return useMutation({
         mutationFn: (photoId: number) => unlikePhoto(photoId),
         onSuccess: (data: LikePhotoResponse) => {
             track("Photo Unliked", { photo_id: String(data.photoId) });
+            if (!meetingId) return;
             queryClient.setQueryData<InfiniteData<PostLogPhotoListResponse>>(
                 ["postLogPhotoList", meetingId],
                 (old) => {
