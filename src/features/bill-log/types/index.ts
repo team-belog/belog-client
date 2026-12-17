@@ -154,3 +154,29 @@ export type ReceiptAnalysisResponse = {
   totalAmount: number
   requiresConfirmation: boolean
 }
+
+export type SettlementDetailParticipant = {
+  meetingParticipantId: number
+  nickname: string
+  profileImageUrl: string | null
+  isMe: boolean
+}
+
+export type SettlementDetailTransaction = {
+  billId: number
+  billTitle: string
+  occurredAt: string
+  sender: SettlementDetailParticipant
+  receiver: SettlementDetailParticipant
+  amount: number
+  direction: "SAME_AS_REQUEST" | "OPPOSITE_TO_REQUEST"
+  cumulativeAmount: number
+}
+
+export type SettlementDetailResponse = {
+  settlementRequestId: number
+  currency: string
+  amount: number
+  status: SettlementRequestStatus
+  transactions: SettlementDetailTransaction[]
+}

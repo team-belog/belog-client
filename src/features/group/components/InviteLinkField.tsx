@@ -1,19 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import Toast from "@/components/ui/Toast";
+import { useToast } from "@/hooks/useToast";
 
 interface InviteLinkFieldProps {
   link: string;
 }
 
 export default function InviteLinkField({ link }: InviteLinkFieldProps) {
-  const [copied, setCopied] = useState(false);
+  const { toast, showToast, hideToast } = useToast();
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(link);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
+      showToast("초대링크가 복사되었습니다.");
     } catch {
       // 클립보드 접근 권한이 없는 환경에서는 무시
     }
@@ -29,8 +29,15 @@ export default function InviteLinkField({ link }: InviteLinkFieldProps) {
         onClick={handleCopy}
         className="pretendard-m-15 shrink-0 rounded-[100px] border border-sub-gray-3 bg-sub-white px-[15px] py-[6px] text-sub-gray-2"
       >
-        {copied ? "복사됨" : "복사"}
+        복사
       </button>
+
+      <Toast
+        message={toast.message}
+        type={toast.type}
+        visible={toast.visible}
+        onHide={hideToast}
+      />
     </div>
   );
 }
