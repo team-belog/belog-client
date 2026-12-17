@@ -22,7 +22,7 @@ export default function GoogleAuthButton() {
         width={24}
         height={24}
       />
-      구글로 계속하기
+      Google로 계속하기
     </Button>
   );
 }
