@@ -54,6 +54,9 @@
   .pretendard-sb-15 {
     @apply font-pretendard text-[15px] font-semibold leading-[22px];
   }
+  .pretendard-sb-12 {
+    @apply font-pretendard text-[12px] font-semibold leading-normal;
+  }
   .pretendard-m-12 {
     @apply font-pretendard text-[12px] font-medium leading-normal;
   }

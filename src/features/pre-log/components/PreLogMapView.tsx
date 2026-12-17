@@ -2,11 +2,30 @@
 
 import { useRef, useState, useEffect } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
+import { AdvancedMarker, APILoadingStatus, APIProvider, Map, useApiLoadingStatus, useMap } from "@vis.gl/react-google-maps";
 
 import PreLogPlanList from "@/features/pre-log/components/PreLogPlanList";
 import { useGetMapPlans } from "@/features/pre-log/hooks/useGetMapPlans";
-import type { PreLogPlan } from "@/features/pre-log/types";
-import { loadKakaoMaps } from "@/lib/kakaoMaps";
+import type { MapPlanCategory, PreLogPlan } from "@/features/pre-log/types";
+
+const PIN_ICONS: Record<MapPlanCategory, { dark: string; active: string }> = {
+  RESTAURANT: {
+    dark: "/icons/pre-log/pins/pin-restaurant-dark.svg",
+    active: "/icons/pre-log/pins/pin-restaurant-active.svg",
+  },
+  CAFE: {
+    dark: "/icons/pre-log/pins/pin-cafe-dark.svg",
+    active: "/icons/pre-log/pins/pin-cafe-active.svg",
+  },
+  STAY: {
+    dark: "/icons/pre-log/pins/pin-stay-dark.svg",
+    active: "/icons/pre-log/pins/pin-stay-active.svg",
+  },
+  ETC: {
+    dark: "/icons/pre-log/pins/pin-etc-dark.svg",
+    active: "/icons/pre-log/pins/pin-etc-active.svg",
+  },
+};
 
 interface PreLogMapViewProps {
   meetingId: number;
@@ -20,6 +39,80 @@ const SHEET_MIN_HEIGHT = 120;
 const SHEET_DEFAULT_HEIGHT = 320;
 const SHEET_TOP_INSET = 80;
 
+const API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
+const MAP_ID = process.env.NEXT_PUBLIC_GOOGLE_MAP_ID ?? "";
+
+function MapLoadError() {
+  const status = useApiLoadingStatus();
+  if (status !== APILoadingStatus.FAILED && status !== APILoadingStatus.AUTH_FAILURE) return null;
+
+  return (
+    <div role="alert" className="absolute inset-x-4 top-4 z-20 rounded-[12px] bg-white p-4">
+      <p className="pretendard-m-15">지도를 불러오지 못했어요.</p>
+      <button type="button" className="mt-2 underline" onClick={() => {
+        const url = new URL(window.location.href);
+        url.searchParams.set("tab", "map");
+        window.history.replaceState(null, "", url);
+        window.location.reload();
+      }}>
+        다시 시도
+      </button>
+    </div>
+  );
+}
+
+function MapMarkers({ meetingId, sheetHeight }: { meetingId: number, sheetHeight: number }) {
+  const map = useMap();
+  const { data } = useGetMapPlans(meetingId);
+  const mapPlans = data?.pages.flatMap((page) => page.items) ?? [];
+  const centeredRef = useRef(false);
+  const [selectedPlanId, setSelectedPlanId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!map || centeredRef.current || mapPlans.length === 0) return;
+    const first = mapPlans[0];
+    map.panTo({ lat: first.latitude, lng: first.longitude });
+    centeredRef.current = true;
+  }, [map, mapPlans]);
+
+  const handleMarkerClick = (planId: number, lat: number, lng: number) => {
+    if (!map) return;
+    map.setZoom(17);
+    map.panTo({ lat, lng });
+    map.panBy(0, sheetHeight / 2);
+    setSelectedPlanId((prev) => (prev === planId ? null : planId));
+  };
+
+  return (
+    <>
+      {mapPlans.map((plan) => {
+        const isSelected = selectedPlanId === plan.planId;
+        const pinSrc = isSelected
+          ? PIN_ICONS[plan.category].active
+          : PIN_ICONS[plan.category].dark;
+        return (
+          <AdvancedMarker
+            key={plan.planId}
+            position={{ lat: plan.latitude, lng: plan.longitude }}
+            title={plan.title}
+            onClick={() => handleMarkerClick(plan.planId, plan.latitude, plan.longitude)}
+          >
+            <div className="flex flex-col items-center">
+              {isSelected && (
+                <div className="mb-[6px] rounded-[100px] bg-main-mint px-[8px] py-[4px]">
+                  <span className="pretendard-sb-10 whitespace-nowrap text-black">{plan.title}</span>
+                </div>
+              )}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={pinSrc} alt="" width={36} height={48} />
+            </div>
+          </AdvancedMarker>
+        );
+      })}
+    </>
+  );
+}
+
 export default function PreLogMapView({
   meetingId,
   onSelectPlan,
@@ -28,55 +121,14 @@ export default function PreLogMapView({
   onLikePlan,
 }: PreLogMapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<HTMLDivElement>(null);
-  const mapInstanceRef = useRef<kakao.maps.Map | null>(null);
   const dragRef = useRef<{ startY: number; startHeight: number } | null>(null);
   const [sheetHeight, setSheetHeight] = useState(SHEET_DEFAULT_HEIGHT);
-  const [mapReady, setMapReady] = useState(false);
-  const [mapError, setMapError] = useState(false);
-  const [retryCount, setRetryCount] = useState(0);
 
-  // 지도 마커는 좌표가 있는 지도 계획 목록으로, 하단 시트는 좋아요·고정·삭제가 가능한 계획 목록으로 표시
   const { data } = useGetMapPlans(meetingId);
-  const mapPlans = data?.pages.flatMap((page) => page.items) ?? [];
-
-  useEffect(() => {
-    let current = true;
-    loadKakaoMaps().then((maps) => {
-      if (!current || !mapRef.current) return;
-      mapInstanceRef.current = new maps.Map(mapRef.current, {
-        center: new maps.LatLng(37.5665, 126.9780),
-        level: 5,
-      });
-      setMapReady(true);
-    }).catch(() => {
-      if (current) setMapError(true);
-    });
-    return () => {
-      current = false;
-    };
-  }, [retryCount]);
-
-  useEffect(() => {
-    const map = mapInstanceRef.current;
-    const kakao = window.kakao;
-    if (!mapReady || !map || !kakao || mapPlans.length === 0) return;
-    const markerImage = new kakao.maps.MarkerImage(
-      "/icons/pre-log/pinMarker.svg",
-      new kakao.maps.Size(36, 36)
-    );
-
-    mapPlans.forEach((plan) => {
-      new kakao.maps.Marker({
-        map,
-        position: new kakao.maps.LatLng(plan.latitude, plan.longitude),
-        title: plan.title,
-        image: markerImage,
-      });
-    });
-    const first = mapPlans[0];
-    map.setCenter(new kakao.maps.LatLng(first.latitude, first.longitude));
-  }, [mapReady, mapPlans.length]);
+  const firstPlan = data?.pages[0]?.items[0];
+  const defaultCenter = firstPlan
+    ? { lat: firstPlan.latitude, lng: firstPlan.longitude }
+    : { lat: 37.5665, lng: 126.978 };
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -97,20 +149,19 @@ export default function PreLogMapView({
   };
 
   return (
-    <div
-      ref={containerRef}
-      className="relative min-h-0 w-full flex-1 overflow-hidden"
-    >
-      <div ref={mapRef} className="absolute inset-0" />
-      {mapError && (
-        <div role="alert" className="absolute inset-x-4 top-4 z-10 rounded-[12px] bg-white p-4">
-          <p className="pretendard-m-15">지도를 불러오지 못했어요.</p>
-          <button type="button" className="mt-2 underline" onClick={() => {
-            setMapError(false);
-            setRetryCount((count) => count + 1);
-          }}>다시 시도</button>
-        </div>
-      )}
+    <div ref={containerRef} className="relative min-h-0 w-full flex-1 overflow-hidden">
+      <APIProvider apiKey={API_KEY}>
+        <Map
+          mapId={MAP_ID}
+          defaultCenter={defaultCenter}
+          defaultZoom={14}
+          disableDefaultUI
+          className="absolute inset-0"
+        >
+          <MapMarkers meetingId={meetingId} sheetHeight={sheetHeight} />
+        </Map>
+        <MapLoadError />
+      </APIProvider>
 
       <div
         className="absolute inset-x-0 bottom-0 z-10 flex flex-col overflow-hidden rounded-t-[38px] bg-main-white shadow-[0_-4px_20px_0_rgba(0,0,0,0.05)]"

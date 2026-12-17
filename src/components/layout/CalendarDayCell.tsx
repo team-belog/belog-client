@@ -8,7 +8,10 @@ interface CalendarDayCellProps {
   variant?: "bubble" | "block";
 }
 
-function BubbleDayCell({ day, onSelect }: Pick<CalendarDayCellProps, "day" | "onSelect">) {
+function BubbleDayCell({
+  day,
+  onSelect,
+}: Pick<CalendarDayCellProps, "day" | "onSelect">) {
   const hasCircle =
     day.rangePosition === "single" ||
     day.rangePosition === "start" ||
@@ -20,9 +23,9 @@ function BubbleDayCell({ day, onSelect }: Pick<CalendarDayCellProps, "day" | "on
   const hasRightBar = day.rangePosition === "start" || day.rangePosition === "middle" || day.rangePosition === "joint";
   const overlapCount = day.overlapCount ?? 0;
 
-  // 오늘은 일정 여부와 관계없이 흰 바탕 + 민트 테두리 원으로 표시한다
+  // 오늘은 일정 여부와 관계없이 검정 원으로 표시한다
   const textColorClass = day.isToday
-    ? "pretendard-sb-15 text-main-mint"
+    ? "pretendard-sb-15 text-main-white"
     : hasCircle
       ? "pretendard-m-15 text-main-white"
       : day.isCurrentMonth
@@ -63,7 +66,7 @@ function BubbleDayCell({ day, onSelect }: Pick<CalendarDayCellProps, "day" | "on
       {day.isToday ? (
         <span
           aria-hidden
-          className="absolute left-1/2 top-1/2 size-[36px] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-main-mint bg-main-white"
+          className="absolute left-1/2 top-1/2 size-[34px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-main-black"
         />
       ) : (
         hasCircle && (
@@ -79,7 +82,10 @@ function BubbleDayCell({ day, onSelect }: Pick<CalendarDayCellProps, "day" | "on
   );
 }
 
-function BlockDayCell({ day, onSelect }: Pick<CalendarDayCellProps, "day" | "onSelect">) {
+function BlockDayCell({
+  day,
+  onSelect,
+}: Pick<CalendarDayCellProps, "day" | "onSelect">) {
   const isRangeSelected = day.rangePosition !== null;
   const disabled = !day.isCurrentMonth || Boolean(day.isPast);
 
@@ -106,7 +112,10 @@ function BlockDayCell({ day, onSelect }: Pick<CalendarDayCellProps, "day" | "onS
   return (
     <div className="relative">
       {bandClass && (
-        <span aria-hidden className={`absolute inset-y-0 bg-main-mint/30 ${bandClass}`} />
+        <span
+          aria-hidden
+          className={`absolute inset-y-0 bg-main-mint/30 ${bandClass}`}
+        />
       )}
       <button
         type="button"
@@ -120,7 +129,11 @@ function BlockDayCell({ day, onSelect }: Pick<CalendarDayCellProps, "day" | "onS
   );
 }
 
-export default function CalendarDayCell({ day, onSelect, variant = "bubble" }: CalendarDayCellProps) {
+export default function CalendarDayCell({
+  day,
+  onSelect,
+  variant = "bubble",
+}: CalendarDayCellProps) {
   return variant === "block" ? (
     <BlockDayCell day={day} onSelect={onSelect} />
   ) : (

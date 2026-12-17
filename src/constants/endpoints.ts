@@ -16,6 +16,7 @@ export const ENDPOINTS = {
     analyzeReceipt: (meetingId: number) => `/meetings/${meetingId}/bill-log/receipt-analysis`,
     completeSettlement: (settlementRequestId: number) => `/settlement-requests/${settlementRequestId}/completion`,
     sendReminder: (settlementRequestId: number) => `/settlement-requests/${settlementRequestId}/reminders`,
+    getSettlementDetail: (settlementRequestId: number) => `/settlement-requests/${settlementRequestId}/details`,
   },
   user: {
     onboarding: "/users/me/onboarding",
@@ -57,6 +58,7 @@ export const ENDPOINTS = {
     saveDraft: (meetingId: number) => `/meetings/${meetingId}/post-log/draft`,
     getPhotoUploadUrls: (meetingId: number) => `/meetings/${meetingId}/post-log-photos/upload-urls`,
     registerPhotoMetadata: (meetingId: number) => `/meetings/${meetingId}/post-log-photos`,
+    getPhoto: (photoId: number) => `/post-log-photos/${photoId}`,
     likePhoto: (photoId: number) => `/post-log-photos/${photoId}/likes/me`,
     unlikePhoto: (photoId: number) => `/post-log-photos/${photoId}/likes/me`,
     deletePhoto: (photoId: number) => `/post-log-photos/${photoId}`,
