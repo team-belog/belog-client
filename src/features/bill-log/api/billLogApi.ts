@@ -1,7 +1,7 @@
 import { api } from "@/lib/axios";
 import { ENDPOINTS } from "@/constants/endpoints";
 import { ApiResponse } from "@/lib/apiError";
-import { BillLogResponse, BillsRequest, BillsResponse, BillDetailResponse, UploadUrlResponse, UploadUrlRequest, ReceiptAnalysisRequest, ReceiptAnalysisResponse, CreateBillRequest } from "../types";
+import { BillLogResponse, BillsRequest, BillsResponse, BillDetailResponse, UploadUrlResponse, UploadUrlRequest, ReceiptAnalysisRequest, ReceiptAnalysisResponse, CreateBillRequest, SettlementDetailResponse } from "../types";
 import { type SettlementRequests } from "../types";
 import { SettlementResponse } from "../types";
 
@@ -52,8 +52,9 @@ export async function analyzeReceipt(meetingId: number, body: ReceiptAnalysisReq
     return data.data;
 }
 
-export async function createBill(meetingId: number, body: CreateBillRequest): Promise<void> {
-    await api.post(ENDPOINTS.billLog.createBill(meetingId), body);
+export async function createBill(meetingId: number, body: CreateBillRequest): Promise<{ billId: number }> {
+    const { data } = await api.post<ApiResponse<{ billId: number }>>(ENDPOINTS.billLog.createBill(meetingId), body);
+    return data.data;
 }
 
 export async function completeSettlement(settlementRequestId: number): Promise<void> {
@@ -62,4 +63,11 @@ export async function completeSettlement(settlementRequestId: number): Promise<v
 
 export async function sendReminder(settlementRequestId: number): Promise<void> {
     await api.post(ENDPOINTS.billLog.sendReminder(settlementRequestId));
+}
+
+export async function getSettlementDetail(settlementRequestId: number): Promise<SettlementDetailResponse> {
+    const { data } = await api.get<ApiResponse<SettlementDetailResponse>>(
+        ENDPOINTS.billLog.getSettlementDetail(settlementRequestId)
+    );
+    return data.data;
 }
