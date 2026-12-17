@@ -16,6 +16,7 @@ export const ENDPOINTS = {
     analyzeReceipt: (meetingId: number) => `/meetings/${meetingId}/bill-log/receipt-analysis`,
     completeSettlement: (settlementRequestId: number) => `/settlement-requests/${settlementRequestId}/completion`,
     sendReminder: (settlementRequestId: number) => `/settlement-requests/${settlementRequestId}/reminders`,
+    getSettlementDetail: (settlementRequestId: number) => `/settlement-requests/${settlementRequestId}/details`,
   },
   user: {
     onboarding: "/users/me/onboarding",
