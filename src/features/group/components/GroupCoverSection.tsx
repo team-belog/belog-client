@@ -68,8 +68,14 @@ export default function GroupCoverSection({
       )}
       <div className="absolute inset-0 bg-black/30" />
 
-      <div className="absolute left-4 top-[17px] flex w-[144px] flex-col gap-2">
-        <p className="pretendard-sb-20 text-main-white">{name}</p>
+      <div
+        className={`absolute left-4 top-[17px] flex min-w-0 flex-col gap-2 ${
+          canEditCoverImage ? "right-[118px]" : "right-4"
+        }`}
+      >
+        <p title={name} className="pretendard-sb-20 truncate text-main-white">
+          {name}
+        </p>
         <p className="pretendard-m-12 text-main-white">
           그룹의 약속을 확인해 보세요
         </p>

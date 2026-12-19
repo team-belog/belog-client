@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { loginWithGoogle } from "@/features/auth/api/authApi";
+import { saveLoginMethod } from "@/features/auth/utils/loginMethodStorage";
 import { setAccessToken } from "@/lib/authToken";
 import { track } from "@/lib/amplitude";
 import type { ApiError } from "@/lib/apiError";
@@ -13,6 +14,7 @@ export function useGoogleLogin() {
     mutationFn: loginWithGoogle,
     onSuccess: (data) => {
       setAccessToken(data.accessToken);
+      saveLoginMethod("google");
       track("Login Completed", { login_method: "google" });
     },
   });

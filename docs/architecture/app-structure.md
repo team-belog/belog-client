@@ -67,7 +67,7 @@ src/
 | 개인 화면 | `/my`, `/notification` | 프로필·추억 캘린더와 알림 목록을 제공합니다. |
 | 설정 | `/setting`, `/setting/account` | 설정 페이지는 인증·알림·PWA 기능을 조합하고 계좌 관리는 `my`의 훅을 사용합니다. |
 | 로그인과 가입 | `/landing`, `/login`, `/register/profile` | `auth`가 로그인 진입과 가입 흐름을 관리합니다. |
-| 콜백과 초대 | `/oauth/google/callback`, `/invitations/[code]` | 로그인 결과와 초대 링크에서 앱으로 돌아옵니다. |
+| 콜백과 초대 | `/oauth/google/callback`, `/oauth/apple/callback`, `/invitations/[code]` | 로그인 결과와 초대 링크에서 앱으로 돌아옵니다. |
 
 ## 기능과 공통화
 
@@ -110,6 +110,9 @@ src/
   URL을 사용합니다.
 - 공통 Axios는 메모리 토큰, 공유 갱신 상태와 브라우저 이동에 의존합니다. Server Component나 Route
   Handler에서 백엔드를 호출할 때는 인증 정보와 상태를 해당 서버 요청 범위에서 처리합니다.
+- Apple 로그인은 백엔드의 `/auth/apple/web/start`로 form을 POST해 시작합니다. 백엔드가 Apple 콜백을 처리한 뒤
+  `/oauth/apple/callback?appleLogin=success|cancelled|failed`로 이동시키고, 성공하면 발급된 Refresh Token
+  쿠키로 토큰을 갱신해 로그인을 마칩니다.
 - Google OAuth 콜백은 인가 코드를 백엔드 로그인 API에 전달합니다. 요청 인터셉터는 메모리의 액세스
   토큰을 사용합니다. 토큰 갱신은 쿠키를 사용하고 동시에 실행된 갱신 요청은 하나로 합칩니다.
 - 재시도 대상인 API가 401을 반환하면 토큰 갱신 후 원래 요청을 한 번 다시 보냅니다. 갱신 실패 시
