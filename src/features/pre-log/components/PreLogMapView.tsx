@@ -2,7 +2,7 @@
 
 import { useRef, useState, useEffect } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
-import { APIProvider, Map, AdvancedMarker, useMap } from "@vis.gl/react-google-maps";
+import { AdvancedMarker, APILoadingStatus, APIProvider, Map, useApiLoadingStatus, useMap } from "@vis.gl/react-google-maps";
 
 import PreLogPlanList from "@/features/pre-log/components/PreLogPlanList";
 import { useGetMapPlans } from "@/features/pre-log/hooks/useGetMapPlans";
@@ -41,6 +41,31 @@ const SHEET_TOP_INSET = 80;
 
 const API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
 const MAP_ID = process.env.NEXT_PUBLIC_GOOGLE_MAP_ID ?? "";
+
+function MapLoadError() {
+  const status = useApiLoadingStatus();
+  if (status !== APILoadingStatus.FAILED && status !== APILoadingStatus.AUTH_FAILURE) return null;
+
+  const retry = () => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("tab") === "map") {
+      window.location.reload();
+      return;
+    }
+
+    url.searchParams.set("tab", "map");
+    window.location.replace(url.toString());
+  };
+
+  return (
+    <div role="alert" className="absolute inset-x-4 top-4 z-20 rounded-[12px] bg-white p-4">
+      <p className="pretendard-m-15">지도를 불러오지 못했어요.</p>
+      <button type="button" className="mt-2 underline" onClick={retry}>
+        다시 시도
+      </button>
+    </div>
+  );
+}
 
 function MapMarkers({ meetingId, sheetHeight }: { meetingId: number, sheetHeight: number }) {
   const map = useMap();
@@ -139,8 +164,9 @@ export default function PreLogMapView({
           disableDefaultUI
           className="absolute inset-0"
         >
-          <MapMarkers meetingId={meetingId} sheetHeight={sheetHeight}/>
+          <MapMarkers meetingId={meetingId} sheetHeight={sheetHeight} />
         </Map>
+        <MapLoadError />
       </APIProvider>
 
       <div
