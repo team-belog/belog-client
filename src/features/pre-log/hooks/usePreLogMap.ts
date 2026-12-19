@@ -54,7 +54,9 @@ export function usePreLogMap(meetingId: number, sheetHeight: number) {
 
     map.setZoom(17);
     panToPlan(plan);
-    setSelectedPlanId((previous) => previous === plan.planId ? null : plan.planId);
+    setSelectedPlanId((previous) =>
+      previous === plan.planId ? null : plan.planId,
+    );
   };
 
   const focusPlan = (plan: PreLogPlan) => {
