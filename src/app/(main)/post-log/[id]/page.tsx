@@ -1,41 +1,41 @@
 "use client";
 
-import { useState } from "react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
+import { useParams, useRouter } from "next/navigation";
 
 import BackHeader from "@/components/layout/BackHeader";
 import Divider from "@/components/layout/Divider";
 import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 import { useDeletePhoto } from "@/features/post-log/hooks/useDeletePhoto";
+import { useGetPostLogPhoto } from "@/features/post-log/hooks/useGetPostLogPhoto";
 import PostLogLikeButton from "@/features/post-log/components/PostLogLikeButton";
 import { useLikePhoto } from "@/features/post-log/hooks/useLikePhoto";
 import { useUnlikePhoto } from "@/features/post-log/hooks/useUnLikePhoto";
-import type { PostLogPhotoListResponse } from "@/features/post-log/types";
 
 export default function PostLogPhotoPage() {
   const { id } = useParams<{ id: string }>();
-  const searchParams = useSearchParams();
   const router = useRouter();
-  const queryClient = useQueryClient();
 
   const photoId = Number(id);
-  const photoUrl = searchParams.get("photoUrl");
-  const meetingId = Number(searchParams.get("meetingId"));
 
-  const cachedPhoto = queryClient
-    .getQueriesData<InfiniteData<PostLogPhotoListResponse>>({ queryKey: ["postLogPhotoList", meetingId] })
-    .flatMap(([, data]) => data?.pages.flatMap((p) => p.days.flatMap((d) => d.photos)) ?? [])
-    .find((photo) => photo.photoId === photoId);
+  const { data: photo, isLoading, isError } = useGetPostLogPhoto(photoId);
 
-  const [likedByMe, setLikedByMe] = useState(cachedPhoto?.likedByMe ?? false);
-  const [likeCount, setLikeCount] = useState(cachedPhoto?.likeCount ?? 0);
+  const [likedByMe, setLikedByMe] = useState(false);
+  const [likeCount, setLikeCount] = useState(0);
+
+  useEffect(() => {
+    if (!photo) return;
+    setLikedByMe(photo.likedByMe);
+    setLikeCount(photo.likeCount);
+  }, [photo]);
+
+  const photoUrl = photo?.photoUrl;
 
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const { mutate: deletePhoto, isPending: isDeleting } = useDeletePhoto(meetingId);
-  const { mutate: like } = useLikePhoto(meetingId);
-  const { mutate: unlike } = useUnlikePhoto(meetingId);
+  const { mutate: deletePhoto, isPending: isDeleting } = useDeletePhoto();
+  const { mutate: like } = useLikePhoto(photo?.meetingId);
+  const { mutate: unlike } = useUnlikePhoto(photo?.meetingId);
 
   const handleLike = () => {
     if (likedByMe) {
@@ -87,15 +87,27 @@ export default function PostLogPhotoPage() {
     });
   };
 
-  return (
-    <main className="flex h-dvh flex-col pt-[60px]">
+  if (isLoading) return <div className="flex min-h-screen items-center justify-center">로딩 중...</div>;
+
+  if (isError) return (
+    <main className="flex h-dvh flex-col pt-[calc(60px+env(safe-area-inset-top))]">
       <BackHeader title="Post-log" />
       <Divider />
-      <div className="flex flex-1 min-h-0 items-center justify-center overflow-hidden">
+      <div className="flex flex-1 items-center justify-center">
+          사진을 불러올 수 없어요
+      </div>
+    </main>
+  );
+
+  return (
+    <main className="flex h-dvh flex-col pt-[calc(60px+env(safe-area-inset-top))]">
+      <BackHeader title="Post-log" />
+      <Divider />
+      <div className="flex flex-1 min-h-0 overflow-hidden">
         {photoUrl && (
-          <div className="grid grid-cols-1 grid-rows-1 max-h-full max-w-full">
+          <div className="grid grid-cols-1 grid-rows-1 h-full w-full">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photoUrl} alt="사진" className="col-start-1 row-start-1 max-h-full max-w-full object-contain" />
+            <img src={photoUrl} alt="사진" className="col-start-1 row-start-1 h-full w-full object-contain" />
             <div className="col-start-1 row-start-1 flex items-end justify-end pb-[18px] pr-[16px] pointer-events-none">
               <div className="pointer-events-auto">
                 <PostLogLikeButton likeCount={likeCount} likedByMe={likedByMe} onLike={handleLike} />
@@ -104,7 +116,7 @@ export default function PostLogPhotoPage() {
           </div>
         )}
       </div>
-      <div className="flex gap-[8px] px-4 pb-4">
+      <div className="flex gap-[8px] px-4 pb-4" style={{ paddingBottom: "max(16px, env(safe-area-inset-bottom))" }}>
         <Button bare variant="light"
           disabled={isDeleting}
           onClick={() => setIsModalOpen(true)}

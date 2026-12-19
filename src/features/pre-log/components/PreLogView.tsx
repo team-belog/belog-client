@@ -2,7 +2,7 @@
 
 import { differenceInCalendarDays, format, parseISO } from "date-fns";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import BackHeader from "@/components/layout/BackHeader";
 import Button from "@/components/ui/Button";
@@ -71,7 +71,8 @@ export default function PreLogView({
   onTogglePlanLike,
 }: PreLogViewProps) {
   const router = useRouter();
-  const [mainTabIndex, setMainTabIndex] = useState(0);
+  const searchParams = useSearchParams();
+  const [mainTabIndex, setMainTabIndex] = useState(() => searchParams.get("tab") === "map" ? 1 : 0);
   const [categoryFilter, setCategoryFilter] = useState<PreLogFilter>("all");
   const [isEditingSummary, setIsEditingSummary] = useState(false);
   const [isEditDatesOpen, setIsEditDatesOpen] = useState(false);

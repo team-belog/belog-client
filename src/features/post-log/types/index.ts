@@ -91,6 +91,7 @@ export type PostLogPhoto = {
     capturedAt: string;
     likeCount: number;
     likedByMe: boolean;
+    meetingId?: number;
 }
 
 export type PostLogPhotoDay = {

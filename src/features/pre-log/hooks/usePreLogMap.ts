@@ -1,31 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useMap } from "@vis.gl/react-google-maps";
 
 import { useGetMapPlans } from "@/features/pre-log/hooks/useGetMapPlans";
 import type { MapPlan, PreLogPlan } from "@/features/pre-log/types";
 
-const MARKER_ICON = "/icons/pre-log/pinMarker.svg";
-const MARKER_SIZE = 36;
-const FOCUSED_MARKER_SIZE = 48;
-
 export function usePreLogMap(meetingId: number, sheetHeight: number) {
-  const mapRef = useRef<HTMLDivElement>(null);
-  const mapInstanceRef = useRef<kakao.maps.Map | null>(null);
-  const [mapReady, setMapReady] = useState(false);
-  const hasCenteredRef = useRef(false);
-  const selectedPlanIdRef = useRef<number | null>(null);
-  const markersRef = useRef(new Map<number, kakao.maps.Marker>());
-  const markerImagesRef = useRef<{
-    normal: kakao.maps.MarkerImage;
-    focused: kakao.maps.MarkerImage;
-  } | null>(null);
-
-  const {
-    data,
-    fetchNextPage,
-    hasNextPage,
-    isFetching,
-    isFetchNextPageError,
-  } = useGetMapPlans(meetingId);
+  const map = useMap();
+  const centeredMapRef = useRef<google.maps.Map | null>(null);
+  const [selectedPlanId, setSelectedPlanId] = useState<number | null>(null);
+  const { data, fetchNextPage, hasNextPage, isFetching, isFetchNextPageError } =
+    useGetMapPlans(meetingId);
   const locationsById = useMemo(() => {
     const locations = new Map<number, MapPlan>();
     data?.pages.forEach((page) => {
@@ -44,108 +28,51 @@ export function usePreLogMap(meetingId: number, sheetHeight: number) {
   }, [data]);
 
   useEffect(() => {
-    hasCenteredRef.current = false;
-    selectedPlanIdRef.current = null;
-  }, [meetingId]);
-
-  useEffect(() => {
     if (hasNextPage && !isFetching && !isFetchNextPageError) {
       void fetchNextPage({ cancelRefetch: false });
     }
   }, [hasNextPage, isFetching, isFetchNextPageError, fetchNextPage]);
 
-  const handleFocusPlan = (plan: PreLogPlan) => {
-    const location = locationsById.get(plan.planId);
-    const maps = window.kakao?.maps;
-    const map = mapInstanceRef.current;
-    if (!mapReady || !map || !maps || !location) return;
-    const projection = map.getProjection();
-    const target = projection.containerPointFromCoords(
-      new maps.LatLng(location.latitude, location.longitude),
-    );
-    const coveredHeight = Math.min(
-      sheetHeight,
-      mapRef.current?.clientHeight ?? sheetHeight,
-    );
-    const center = projection.coordsFromContainerPoint(
-      new maps.Point(target.x, target.y + coveredHeight / 2),
-    );
-    const images = markerImagesRef.current;
-    if (images) {
-      const previous = selectedPlanIdRef.current === null
-        ? undefined
-        : markersRef.current.get(selectedPlanIdRef.current);
-      previous?.setImage(images.normal);
-      previous?.setZIndex(0);
-      const selected = markersRef.current.get(plan.planId);
-      selected?.setImage(images.focused);
-      selected?.setZIndex(1);
-      selectedPlanIdRef.current = plan.planId;
-    }
-    map.panTo(center);
+  useEffect(() => {
+    const first = locationsById.values().next().value;
+    if (!map || centeredMapRef.current === map || !first) return;
+
+    map.panTo({ lat: first.latitude, lng: first.longitude });
+    centeredMapRef.current = map;
+  }, [map, locationsById]);
+
+  const panToPlan = (plan: MapPlan) => {
+    if (!map) return;
+
+    const coveredHeight = Math.min(sheetHeight, map.getDiv().clientHeight);
+    map.panTo({ lat: plan.latitude, lng: plan.longitude });
+    map.panBy(0, coveredHeight / 2);
   };
 
-  const initializeMap = useCallback(() => {
-    const container = mapRef.current;
-    if (!container || mapInstanceRef.current) return;
-    const kakao = window.kakao;
-    if (!kakao?.maps) return;
-    kakao.maps.load(() => {
-      if (mapRef.current !== container || mapInstanceRef.current) return;
-      mapInstanceRef.current = new kakao.maps.Map(container, {
-        center: new kakao.maps.LatLng(37.5665, 126.9780),
-        level: 5,
-      });
-      setMapReady(true);
-    });
-  }, []);
+  const selectMarker = (plan: MapPlan) => {
+    if (!map) return;
 
-  useEffect(() => {
-    const map = mapInstanceRef.current;
-    const kakao = window.kakao;
-    if (!mapReady || !map || !kakao) return;
-    const images = {
-      normal: new kakao.maps.MarkerImage(
-        MARKER_ICON,
-        new kakao.maps.Size(MARKER_SIZE, MARKER_SIZE),
-      ),
-      focused: new kakao.maps.MarkerImage(
-        MARKER_ICON,
-        new kakao.maps.Size(FOCUSED_MARKER_SIZE, FOCUSED_MARKER_SIZE),
-      ),
-    };
-    markerImagesRef.current = images;
-    const markers = markersRef.current;
+    map.setZoom(17);
+    panToPlan(plan);
+    setSelectedPlanId((previous) => previous === plan.planId ? null : plan.planId);
+  };
 
-    locationsById.forEach((plan) => {
-      const focused = plan.planId === selectedPlanIdRef.current;
-      markers.set(plan.planId, new kakao.maps.Marker({
-        map,
-        position: new kakao.maps.LatLng(plan.latitude, plan.longitude),
-        title: plan.title,
-        image: focused ? images.focused : images.normal,
-        zIndex: focused ? 1 : 0,
-      }));
-    });
-    const first = locationsById.values().next().value;
-    if (!hasCenteredRef.current && first) {
-      map.setCenter(new kakao.maps.LatLng(first.latitude, first.longitude));
-      hasCenteredRef.current = true;
-    }
-    return () => {
-      markers.forEach((marker) => marker.setMap(null));
-      markers.clear();
-      markerImagesRef.current = null;
-    };
-  }, [mapReady, locationsById, meetingId]);
+  const focusPlan = (plan: PreLogPlan) => {
+    const location = locationsById.get(plan.planId);
+    if (!map || plan.type !== "LOCATION" || !location) return;
+
+    panToPlan(location);
+    setSelectedPlanId(plan.planId);
+  };
 
   const canFocusPlan = (plan: PreLogPlan) =>
-    mapReady && plan.type === "LOCATION" && locationsById.has(plan.planId);
+    !!map && plan.type === "LOCATION" && locationsById.has(plan.planId);
 
   return {
-    mapRef,
-    initializeMap,
-    focusPlan: handleFocusPlan,
+    locations: Array.from(locationsById.values()),
+    selectedPlanId,
+    selectMarker,
+    focusPlan,
     canFocusPlan,
     isFetching,
     isFetchNextPageError,
