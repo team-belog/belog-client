@@ -37,7 +37,7 @@ src/
 | `hooks` | 토스트나 디바운스처럼 기능 간에 공유하는 훅 |
 | `lib` | Axios·Firebase·Amplitude 연동과 날짜·이미지 처리 유틸 |
 | `constants` | API 엔드포인트와 Google OAuth 설정 등 앱 전역 상수 |
-| `types` | Kakao Maps처럼 브라우저에서 사용하는 외부 API의 타입 선언 |
+| `types` | 브라우저에서 사용하는 외부 API의 타입 선언 |
 
 ## 라우팅과 보호 경로
 

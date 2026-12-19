@@ -46,15 +46,21 @@ function MapLoadError() {
   const status = useApiLoadingStatus();
   if (status !== APILoadingStatus.FAILED && status !== APILoadingStatus.AUTH_FAILURE) return null;
 
+  const retry = () => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("tab") === "map") {
+      window.location.reload();
+      return;
+    }
+
+    url.searchParams.set("tab", "map");
+    window.location.replace(url.toString());
+  };
+
   return (
     <div role="alert" className="absolute inset-x-4 top-4 z-20 rounded-[12px] bg-white p-4">
       <p className="pretendard-m-15">지도를 불러오지 못했어요.</p>
-      <button type="button" className="mt-2 underline" onClick={() => {
-        const url = new URL(window.location.href);
-        url.searchParams.set("tab", "map");
-        window.history.replaceState(null, "", url);
-        window.location.reload();
-      }}>
+      <button type="button" className="mt-2 underline" onClick={retry}>
         다시 시도
       </button>
     </div>

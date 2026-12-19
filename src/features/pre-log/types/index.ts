@@ -38,6 +38,12 @@ export type MapPlanListResponse = {
 
 export type PreLogFilter = "all" | "pinned" | PreLogCategory;
 
+export type PlaceSuggestion = {
+  id: string;
+  name: string;
+  description: string;
+};
+
 export type PreLogPlanType = "LOCATION" | "MEMO";
 
 export type PreLogPlan = {
