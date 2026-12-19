@@ -1,12 +1,12 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
-import { AdvancedMarker, APILoadingStatus, APIProvider, Map, useApiLoadingStatus, useMap } from "@vis.gl/react-google-maps";
+import { AdvancedMarker, APILoadingStatus, APIProvider, Map, useApiLoadingStatus } from "@vis.gl/react-google-maps";
 
 import PreLogPlanList from "@/features/pre-log/components/PreLogPlanList";
-import { useGetMapPlans } from "@/features/pre-log/hooks/useGetMapPlans";
-import type { MapPlanCategory, PreLogPlan } from "@/features/pre-log/types";
+import { usePreLogMap } from "@/features/pre-log/hooks/usePreLogMap";
+import type { MapPlan, MapPlanCategory, PreLogPlan } from "@/features/pre-log/types";
 
 const PIN_ICONS: Record<MapPlanCategory, { dark: string; active: string }> = {
   RESTAURANT: {
@@ -67,31 +67,18 @@ function MapLoadError() {
   );
 }
 
-function MapMarkers({ meetingId, sheetHeight }: { meetingId: number, sheetHeight: number }) {
-  const map = useMap();
-  const { data } = useGetMapPlans(meetingId);
-  const mapPlans = data?.pages.flatMap((page) => page.items) ?? [];
-  const centeredRef = useRef(false);
-  const [selectedPlanId, setSelectedPlanId] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (!map || centeredRef.current || mapPlans.length === 0) return;
-    const first = mapPlans[0];
-    map.panTo({ lat: first.latitude, lng: first.longitude });
-    centeredRef.current = true;
-  }, [map, mapPlans]);
-
-  const handleMarkerClick = (planId: number, lat: number, lng: number) => {
-    if (!map) return;
-    map.setZoom(17);
-    map.panTo({ lat, lng });
-    map.panBy(0, sheetHeight / 2);
-    setSelectedPlanId((prev) => (prev === planId ? null : planId));
-  };
-
+function MapMarkers({
+  locations,
+  selectedPlanId,
+  onSelect,
+}: {
+  locations: MapPlan[];
+  selectedPlanId: number | null;
+  onSelect: (plan: MapPlan) => void;
+}) {
   return (
     <>
-      {mapPlans.map((plan) => {
+      {locations.map((plan) => {
         const isSelected = selectedPlanId === plan.planId;
         const pinSrc = isSelected
           ? PIN_ICONS[plan.category].active
@@ -101,7 +88,8 @@ function MapMarkers({ meetingId, sheetHeight }: { meetingId: number, sheetHeight
             key={plan.planId}
             position={{ lat: plan.latitude, lng: plan.longitude }}
             title={plan.title}
-            onClick={() => handleMarkerClick(plan.planId, plan.latitude, plan.longitude)}
+            zIndex={isSelected ? 1 : 0}
+            onClick={() => onSelect(plan)}
           >
             <div className="flex flex-col items-center">
               {isSelected && (
@@ -119,7 +107,15 @@ function MapMarkers({ meetingId, sheetHeight }: { meetingId: number, sheetHeight
   );
 }
 
-export default function PreLogMapView({
+export default function PreLogMapView(props: PreLogMapViewProps) {
+  return (
+    <APIProvider apiKey={API_KEY}>
+      <PreLogMapContent key={props.meetingId} {...props} />
+    </APIProvider>
+  );
+}
+
+function PreLogMapContent({
   meetingId,
   onSelectPlan,
   onDeletePlan,
@@ -130,11 +126,16 @@ export default function PreLogMapView({
   const dragRef = useRef<{ startY: number; startHeight: number } | null>(null);
   const [sheetHeight, setSheetHeight] = useState(SHEET_DEFAULT_HEIGHT);
 
-  const { data } = useGetMapPlans(meetingId);
-  const firstPlan = data?.pages[0]?.items[0];
-  const defaultCenter = firstPlan
-    ? { lat: firstPlan.latitude, lng: firstPlan.longitude }
-    : { lat: 37.5665, lng: 126.978 };
+  const {
+    locations,
+    selectedPlanId,
+    selectMarker,
+    focusPlan,
+    canFocusPlan,
+    isFetching,
+    isFetchNextPageError,
+    retryMapPlans,
+  } = usePreLogMap(meetingId, sheetHeight);
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -156,18 +157,29 @@ export default function PreLogMapView({
 
   return (
     <div ref={containerRef} className="relative min-h-0 w-full flex-1 overflow-hidden">
-      <APIProvider apiKey={API_KEY}>
-        <Map
-          mapId={MAP_ID}
-          defaultCenter={defaultCenter}
-          defaultZoom={14}
-          disableDefaultUI
-          className="absolute inset-0"
-        >
-          <MapMarkers meetingId={meetingId} sheetHeight={sheetHeight} />
-        </Map>
-        <MapLoadError />
-      </APIProvider>
+      <Map
+        mapId={MAP_ID}
+        defaultCenter={{ lat: 37.5665, lng: 126.978 }}
+        defaultZoom={14}
+        disableDefaultUI
+        className="absolute inset-0"
+      >
+        <MapMarkers locations={locations} selectedPlanId={selectedPlanId} onSelect={selectMarker} />
+      </Map>
+      <MapLoadError />
+      {isFetchNextPageError && (
+        <div className="absolute inset-x-4 top-4 z-10 flex flex-wrap items-center justify-between gap-2 rounded-[12px] bg-white p-3 text-sm">
+          <p role="status">일부 장소를 불러오지 못했어요</p>
+          <button
+            type="button"
+            onClick={() => void retryMapPlans()}
+            disabled={isFetching}
+            className="shrink-0 px-2 py-1 font-medium underline underline-offset-4 disabled:opacity-50"
+          >
+            다시 시도
+          </button>
+        </div>
+      )}
 
       <div
         className="absolute inset-x-0 bottom-0 z-10 flex flex-col overflow-hidden rounded-t-[38px] bg-main-white shadow-[0_-4px_20px_0_rgba(0,0,0,0.05)]"
@@ -190,6 +202,8 @@ export default function PreLogMapView({
           meetingId={meetingId}
           filter="all"
           onSelectPlan={onSelectPlan}
+          onFocusPlan={focusPlan}
+          canFocusPlan={canFocusPlan}
           onDeletePlan={onDeletePlan}
           onTogglePlanPin={onTogglePlanPin}
           onLikePlan={onLikePlan}
