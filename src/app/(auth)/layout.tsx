@@ -3,5 +3,15 @@ export default function AuthLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <div className="flex min-h-screen flex-col bg-white">{children}</div>;
+  return (
+    <div
+      className="flex flex-col bg-white"
+      style={{
+        minHeight:
+          "calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))",
+      }}
+    >
+      {children}
+    </div>
+  );
 }
