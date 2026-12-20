@@ -75,7 +75,7 @@ export default function PreLogMemoDetailView({
 
     const next = { category, title: title.trim(), content: content.trim() };
     onSubmit(
-      { type: "MEMO", ...next },
+      next,
       {
         onSuccess: () => {
           setSaved(next);

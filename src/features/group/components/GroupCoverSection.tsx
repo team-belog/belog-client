@@ -69,9 +69,7 @@ export default function GroupCoverSection({
       <div className="absolute inset-0 bg-black/30" />
 
       <div
-        className={`absolute left-4 top-[17px] flex min-w-0 flex-col gap-2 ${
-          canEditCoverImage ? "right-[118px]" : "right-4"
-        }`}
+        className={`absolute left-4 top-[17px] flex min-w-0 flex-col gap-2 ${canEditCoverImage ? "right-[118px]" : "right-4"}`}
       >
         <p title={name} className="pretendard-sb-20 truncate text-main-white">
           {name}

@@ -8,7 +8,7 @@ import type {
   PreLogPlanLikeData,
   CreatePreLogPlanRequest,
   PreLogMainData,
-  PreLogMemoDetailData,
+  PreLogPlanDetailData,
   PreLogPlansData,
   PreLogPlansRequest,
   UpdatePreLogPlanData,
@@ -84,9 +84,9 @@ export async function unlikePreLogPlan(planId: number) {
   return data.data;
 }
 
-export async function getPreLogMemoDetail(planId: number) {
-  const { data } = await api.get<ApiResponse<PreLogMemoDetailData>>(
-    ENDPOINTS.preLog.memoDetail(planId),
+export async function getPreLogPlanDetail(planId: number) {
+  const { data } = await api.get<ApiResponse<PreLogPlanDetailData>>(
+    ENDPOINTS.preLog.planDetail(planId),
   );
   return data.data;
 }

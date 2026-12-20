@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { updatePreLogPlan } from "@/features/pre-log/api/preLogApi";
 import { preLogKeys } from "@/features/pre-log/hooks/preLogKeys";
 import type {
+  PreLogPlanDetailData,
   UpdatePreLogPlanData,
   UpdatePreLogPlanRequest,
 } from "@/features/pre-log/types";
@@ -19,7 +20,18 @@ export function useUpdatePreLogPlan(planId: number) {
       queryClient.invalidateQueries({
         queryKey: preLogKeys.allPlans(data.meetingId),
       });
-      queryClient.invalidateQueries({ queryKey: preLogKeys.memoDetail(planId) });
+      queryClient.setQueryData<PreLogPlanDetailData>(
+        preLogKeys.planDetail(planId),
+        (prev) =>
+          prev && {
+            ...prev,
+            category: data.category,
+            title: data.title,
+            url: data.url,
+            content: data.content,
+          },
+      );
+      queryClient.invalidateQueries({ queryKey: preLogKeys.planDetail(planId) });
       queryClient.invalidateQueries({ queryKey: ["mapPlans", data.meetingId] });
     },
   });
