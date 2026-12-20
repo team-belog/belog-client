@@ -6,10 +6,12 @@ import Button from "@/components/ui/Button";
 
 interface MeetupRequestCompleteProps {
   onGoGroupHome: () => void;
+  onSelectMyDates: () => void;
 }
 
 export default function MeetupRequestComplete({
   onGoGroupHome,
+  onSelectMyDates,
 }: MeetupRequestCompleteProps) {
   return (
     <main className="flex min-h-screen flex-col pb-[114px]">
@@ -29,14 +31,24 @@ export default function MeetupRequestComplete({
         </div>
       </div>
 
-      <Button
-        variant="primary"
-       
-        onClick={onGoGroupHome}
-        className="fixed bottom-0 left-0 right-0"
-      >
-        그룹 홈으로
-      </Button>
+      <div className="fixed bottom-0 left-0 right-0 flex h-[114px] gap-3 bg-white px-4 py-[28px]">
+        <Button
+          bare
+          variant="light"
+          onClick={onGoGroupHome}
+          className="w-[114px] shrink-0 border border-[#CDD3DE] bg-sub-white text-main-black"
+        >
+          그룹 홈
+        </Button>
+        <Button
+          bare
+          variant="primary"
+          onClick={onSelectMyDates}
+          className="flex-1"
+        >
+          내가 가능한 날짜 선택
+        </Button>
+      </div>
     </main>
   );
 }

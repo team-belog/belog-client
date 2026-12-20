@@ -4,13 +4,18 @@ import MeetupRespondContainer from "@/features/meetup/components/MeetupRespondCo
 
 export default async function MeetupRespondPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ role?: string }>;
 }) {
   const { id } = await params;
+  const { role } = await searchParams;
   const meetingId = Number(id);
 
   if (!Number.isInteger(meetingId) || meetingId <= 0) notFound();
 
-  return <MeetupRespondContainer meetingId={meetingId} />;
+  return (
+    <MeetupRespondContainer meetingId={meetingId} isHost={role === "host"} />
+  );
 }
