@@ -13,6 +13,7 @@ interface SelectBoxProps {
   options: SelectOption[];
   placeholder?: string;
   disabled?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 export default function SelectBox({
@@ -21,11 +22,24 @@ export default function SelectBox({
   options,
   placeholder = "선택",
   disabled = false,
+  onOpenChange,
 }: SelectBoxProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
 
   const selected = options.find((option) => option.value === value);
+
+  useEffect(() => {
+    onOpenChange?.(open);
+  }, [open, onOpenChange]);
+
+  useEffect(() => {
+    if (!open) return;
+    requestAnimationFrame(() => {
+      listRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -87,8 +101,9 @@ export default function SelectBox({
 
       {open && (
         <ul
+          ref={listRef}
           role="listbox"
-          className="scrollbar-thin absolute left-0 right-0 top-[calc(100%+5px)] z-10 max-h-[223px] overflow-y-auto rounded-[12px] bg-main-cool-gray p-[7px]"
+          className="scrollbar-thin scroll-mb-[130px] absolute left-0 right-0 top-[calc(100%+5px)] z-10 max-h-[223px] overflow-y-auto rounded-[12px] bg-main-cool-gray p-[7px]"
         >
           {options.map((option) => {
             const isSelected = option.value === value;

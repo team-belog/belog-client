@@ -57,7 +57,7 @@ API, Google 로그인, 지도, 웹 푸시를 로컬에서 확인할 때는 팀�
 | `NEXT_PUBLIC_FIREBASE_APP_ID` | Firebase 앱 ID |
 | `NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID` | Firebase 앱 측정 ID |
 | `NEXT_PUBLIC_FIREBASE_VAPID_KEY` | 웹 푸시 구독용 VAPID 키 |
-| `NEXT_PUBLIC_KAKAO_MAP_KEY` | Pre-log 지도 API 키 |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Pre-log 지도와 장소 검색용 키. Maps JavaScript API와 Places API (New)를 활성화해야 함 |
 | `NEXT_PUBLIC_AMPLITUDE_API_KEY` | Amplitude 프로젝트 키 |
 
 Amplitude는 프로젝트 키가 설정된 브라우저에서 초기화합니다.
