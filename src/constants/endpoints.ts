@@ -8,15 +8,21 @@ export const ENDPOINTS = {
     create: "/bill-log",
     getList: "/bill-log",
     getSummary: (meetingId: number) => `/meetings/${meetingId}/bill-log`,
-    getSettlement: (meetingId: number) => `/meetings/${meetingId}/bill-log/settlement-requests`,
+    getSettlement: (meetingId: number) =>
+      `/meetings/${meetingId}/bill-log/settlement-requests`,
     getBills: (meetingId: number) => `/meetings/${meetingId}/bill-log/bills`,
     createBill: (meetingId: number) => `/meetings/${meetingId}/bill-log/bills`,
     getBillDetail: (billId: number) => `/bills/${billId}`,
-    getUploadUrl: (meetingId: number) => `/meetings/${meetingId}/bill-log/receipt-images/upload-url`,
-    analyzeReceipt: (meetingId: number) => `/meetings/${meetingId}/bill-log/receipt-analysis`,
-    completeSettlement: (settlementRequestId: number) => `/settlement-requests/${settlementRequestId}/completion`,
-    sendReminder: (settlementRequestId: number) => `/settlement-requests/${settlementRequestId}/reminders`,
-    getSettlementDetail: (settlementRequestId: number) => `/settlement-requests/${settlementRequestId}/details`,
+    getUploadUrl: (meetingId: number) =>
+      `/meetings/${meetingId}/bill-log/receipt-images/upload-url`,
+    analyzeReceipt: (meetingId: number) =>
+      `/meetings/${meetingId}/bill-log/receipt-analysis`,
+    completeSettlement: (settlementRequestId: number) =>
+      `/settlement-requests/${settlementRequestId}/completion`,
+    sendReminder: (settlementRequestId: number) =>
+      `/settlement-requests/${settlementRequestId}/reminders`,
+    getSettlementDetail: (settlementRequestId: number) =>
+      `/settlement-requests/${settlementRequestId}/details`,
   },
   user: {
     onboarding: "/users/me/onboarding",
@@ -40,24 +46,26 @@ export const ENDPOINTS = {
     main: (meetingId: number) => `/meetings/${meetingId}/pre-log`,
     plans: (meetingId: number) => `/meetings/${meetingId}/pre-log/plans`,
     createPlan: (meetingId: number) => `/meetings/${meetingId}/pre-log/plans`,
-    // 메모 계획만 조회 가능 (위치 계획은 지원하지 않음)
     memoDetail: (planId: number) => `/plans/${planId}`,
     updatePlan: (planId: number) => `/plans/${planId}`,
     deletePlan: (planId: number) => `/plans/${planId}`,
-    // PUT 고정, DELETE 해제
     pinPlan: (planId: number) => `/plans/${planId}/pin`,
-    // PUT 좋아요, DELETE 취소
     likePlan: (planId: number) => `/plans/${planId}/likes/me`,
-    getMapPlans: (meetingId: number) => `/meetings/${meetingId}/pre-log/map-plans`,
+    getMapPlans: (meetingId: number) =>
+      `/meetings/${meetingId}/pre-log/map-plans`,
   },
   postLog: {
     getTicket: (ticketId: number) => `/post-log-tickets/${ticketId}`,
-    getPhotoList: (meetingId: number) => `/meetings/${meetingId}/post-log-photos`,
-    createTicket: (meetingId: number) => `/meetings/${meetingId}/post-log/ticket`,
+    getPhotoList: (meetingId: number) =>
+      `/meetings/${meetingId}/post-log-photos`,
+    createTicket: (meetingId: number) =>
+      `/meetings/${meetingId}/post-log/ticket`,
     getMeetingInfo: (meetingId: number) => `/meetings/${meetingId}/post-log`,
     saveDraft: (meetingId: number) => `/meetings/${meetingId}/post-log/draft`,
-    getPhotoUploadUrls: (meetingId: number) => `/meetings/${meetingId}/post-log-photos/upload-urls`,
-    registerPhotoMetadata: (meetingId: number) => `/meetings/${meetingId}/post-log-photos`,
+    getPhotoUploadUrls: (meetingId: number) =>
+      `/meetings/${meetingId}/post-log-photos/upload-urls`,
+    registerPhotoMetadata: (meetingId: number) =>
+      `/meetings/${meetingId}/post-log-photos`,
     getPhoto: (photoId: number) => `/post-log-photos/${photoId}`,
     likePhoto: (photoId: number) => `/post-log-photos/${photoId}/likes/me`,
     unlikePhoto: (photoId: number) => `/post-log-photos/${photoId}/likes/me`,
@@ -81,6 +89,8 @@ export const ENDPOINTS = {
     delete: (meetingId: number) => `/meetings/${meetingId}`,
     end: (meetingId: number) => `/meetings/${meetingId}/end`,
     datePoll: (meetingId: number) => `/meetings/${meetingId}/date-poll`,
+    datePollCandidates: (meetingId: number) =>
+      `/meetings/${meetingId}/date-poll/candidates`,
     datePollResults: (meetingId: number) =>
       `/meetings/${meetingId}/date-poll/results`,
     myDatePollResponse: (meetingId: number) =>

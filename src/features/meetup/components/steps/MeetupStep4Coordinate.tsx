@@ -1,5 +1,7 @@
 "use client";
 
+import { isSameDay } from "date-fns";
+
 import CalendarGrid from "@/components/layout/CalendarGrid";
 import CalendarMonthNav from "@/components/layout/CalendarMonthNav";
 import CalendarWeekdays from "@/components/layout/CalendarWeekdays";
@@ -15,6 +17,9 @@ interface MeetupStep4CoordinateProps {
   nights: number | null;
   isSubmitting: boolean;
   errorMessage?: string;
+  initialStartDates?: Date[];
+  submitLabel?: string;
+  submittingLabel?: string;
   onSubmit: (startDates: Date[]) => void;
 }
 
@@ -22,6 +27,9 @@ export default function MeetupStep4Coordinate({
   nights,
   isSubmitting,
   errorMessage,
+  initialStartDates,
+  submitLabel = "멤버에게 물어보기",
+  submittingLabel = "보내는 중...",
   onSubmit,
 }: MeetupStep4CoordinateProps) {
   const {
@@ -31,7 +39,18 @@ export default function MeetupStep4Coordinate({
     goToPrevMonth,
     goToNextMonth,
     toggleDate,
-  } = useMeetupCandidateDatesPicker(nights);
+  } = useMeetupCandidateDatesPicker(
+    nights,
+    initialStartDates?.[0],
+    initialStartDates,
+  );
+
+  const isUnchanged =
+    initialStartDates !== undefined &&
+    selectedDates.length === initialStartDates.length &&
+    selectedDates.every((date) =>
+      initialStartDates.some((initial) => isSameDay(initial, date)),
+    );
 
   return (
     <div className="flex flex-col gap-6 px-4 pb-[114px] pt-3">
@@ -64,10 +83,14 @@ export default function MeetupStep4Coordinate({
         )}
         <Button
           variant="primary"
-          disabled={selectedDates.length < MIN_CANDIDATE_COUNT || isSubmitting}
+          disabled={
+            selectedDates.length < MIN_CANDIDATE_COUNT ||
+            isUnchanged ||
+            isSubmitting
+          }
           onClick={() => onSubmit(selectedDates)}
         >
-          {isSubmitting ? "보내는 중..." : "멤버에게 물어보기"}
+          {isSubmitting ? submittingLabel : submitLabel}
         </Button>
       </div>
     </div>
