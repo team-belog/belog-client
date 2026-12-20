@@ -96,19 +96,27 @@ export type CreatePreLogPlanData = {
   content: string | null;
 };
 
-// 생성과 같은 형식으로 전체 내용을 덮어씀 (종료된 만남의 계획도 수정 가능)
-export type UpdatePreLogPlanRequest = CreatePreLogPlanRequest;
+// 유형은 생성 시 결정되므로 보내지 않음 (종료된 만남의 계획도 수정 가능)
+export type UpdatePreLogPlanRequest =
+  | { category: PreLogCategory; title: string; url: string }
+  | { category: PreLogCategory; title: string; content: string };
 
 export type UpdatePreLogPlanData = CreatePreLogPlanData;
 
-export type PreLogMemoDetailData = {
+export type PreLogPlanDetailData = {
   planId: number;
+  type: PreLogPlanType;
   category: PreLogCategory;
   title: string;
-  content: string;
-  // 메모 작성자인 경우에만 true (만남 종료 여부와 무관)
+  // LOCATION만 값이 있음
+  url: string | null;
+  // MEMO만 값이 있음 (LOCATION의 주소는 목록 조회에서만 내려옴)
+  content: string | null;
+  // 계획 작성자인 경우에만 true (만남 종료 여부와 무관)
   canEdit: boolean;
 };
+
+export type PreLogMemoDetailData = PreLogPlanDetailData & { content: string };
 
 // 좋아요 등록·취소 응답 공통
 export type PreLogPlanLikeData = {

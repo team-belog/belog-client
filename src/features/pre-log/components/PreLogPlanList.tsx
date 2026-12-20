@@ -12,6 +12,7 @@ interface PreLogPlanListProps {
   filter: PreLogFilter;
   onSelectPlan?: (plan: PreLogPlan) => void;
   onDeletePlan?: (plan: PreLogPlan) => void;
+  onEditPlan?: (plan: PreLogPlan) => void;
   onTogglePlanPin?: (plan: PreLogPlan) => void;
   onLikePlan?: (plan: PreLogPlan) => void;
   onFocusPlan?: (plan: PreLogPlan) => void;
@@ -26,13 +27,14 @@ export default function PreLogPlanList({
   filter,
   onSelectPlan,
   onDeletePlan,
+  onEditPlan,
   onTogglePlanPin,
   onLikePlan,
   onFocusPlan,
   canFocusPlan,
   emptyMessage,
   emptyClassName,
-  className = "flex flex-col gap-[30px]",
+  className = "flex flex-col gap-5",
 }: PreLogPlanListProps) {
   const {
     data,
@@ -91,6 +93,7 @@ export default function PreLogPlanList({
           plan={plan}
           onClick={onSelectPlan}
           onDelete={onDeletePlan}
+          onEdit={onEditPlan}
           onTogglePin={onTogglePlanPin}
           onLike={onLikePlan}
           onFocus={canFocusPlan && !canFocusPlan(plan) ? undefined : onFocusPlan}

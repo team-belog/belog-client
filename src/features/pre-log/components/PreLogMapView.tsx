@@ -31,6 +31,7 @@ interface PreLogMapViewProps {
   meetingId: number;
   onSelectPlan?: (plan: PreLogPlan) => void;
   onDeletePlan?: (plan: PreLogPlan) => void;
+  onEditPlan?: (plan: PreLogPlan) => void;
   onTogglePlanPin?: (plan: PreLogPlan) => void;
   onLikePlan?: (plan: PreLogPlan) => void;
 }
@@ -119,6 +120,7 @@ function PreLogMapContent({
   meetingId,
   onSelectPlan,
   onDeletePlan,
+  onEditPlan,
   onTogglePlanPin,
   onLikePlan,
 }: PreLogMapViewProps) {
@@ -205,11 +207,12 @@ function PreLogMapContent({
           onFocusPlan={focusPlan}
           canFocusPlan={canFocusPlan}
           onDeletePlan={onDeletePlan}
+          onEditPlan={onEditPlan}
           onTogglePlanPin={onTogglePlanPin}
           onLikePlan={onLikePlan}
           emptyMessage="아직 등록된 목록이 없어요"
           emptyClassName="py-[40px]"
-          className="scrollbar-none flex flex-1 flex-col gap-[30px] overflow-y-auto overscroll-contain"
+          className="scrollbar-none flex flex-1 flex-col gap-5 overflow-y-auto overscroll-contain"
         />
       </div>
     </div>
