@@ -15,6 +15,7 @@ import type {
 import { formatKoreanDateRange } from "@/lib/date";
 
 interface MeetupCoordinationViewProps {
+  hasResponded: boolean;
   isHost: boolean;
   results: DatePollResultsData;
   isReminding: boolean;
@@ -56,6 +57,7 @@ function MemberChips({
 
 export default function MeetupCoordinationView({
   isHost,
+  hasResponded,
   results,
   isReminding,
   hasReminded,
@@ -217,7 +219,7 @@ export default function MeetupCoordinationView({
             onClick={onEditResponse}
             className="w-[114px] shrink-0 border border-[#CDD3DE] bg-sub-white text-main-black"
           >
-            응답 수정
+            {hasResponded ? "응답 수정" : "응답하기"}
           </Button>
           <Button
             bare

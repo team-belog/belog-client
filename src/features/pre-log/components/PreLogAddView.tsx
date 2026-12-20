@@ -1,35 +1,48 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useId, useState } from "react";
 
 import BackHeader from "@/components/layout/BackHeader";
 import Button from "@/components/ui/Button";
 import InputField from "@/components/ui/InputField";
 import TabBar from "@/components/ui/TabBar";
 import PreLogTagSelector from "@/features/pre-log/components/PreLogTagSelector";
+import PreLogPlaceSearch from "@/features/pre-log/components/PreLogPlaceSearch";
 import type {
   CreatePreLogPlanRequest,
+  PlaceSuggestion,
   PreLogCategory,
   PreLogPlan,
 } from "@/features/pre-log/types";
-import { isHttpUrl } from "@/features/pre-log/utils/mapUrl";
+
+type InitialPlan = Pick<PreLogPlan, "type" | "category" | "title" | "url" | "content">;
 
 interface PreLogAddViewProps {
   headerTitle?: string;
   submitLabel?: string;
-  initialPlan?: Pick<
-    PreLogPlan,
-    "type" | "category" | "title" | "url" | "content"
-  >;
+  initialPlan?: InitialPlan;
   allowUnchangedSubmit?: boolean;
   isSubmitting?: boolean;
   errorMessage?: string;
-  onCancel?: () => void;
-  onSubmit?: (body: CreatePreLogPlanRequest) => void;
+  onCancel: () => void;
+  onSubmit: (body: CreatePreLogPlanRequest) => void;
 }
 
 const MODE_TABS = ["위치", "메모"];
+const LOCATION_TITLE_MAX_LENGTH = 100;
+
+function toInitialPlace(plan?: InitialPlan): PlaceSuggestion | null {
+  if (plan?.type !== "LOCATION") return null;
+
+  let placeId = "";
+  try {
+    placeId = new URL(plan.url ?? "").searchParams.get("query_place_id") ?? "";
+  } catch {
+    placeId = "";
+  }
+
+  return { id: placeId, name: plan.title, description: plan.content ?? "" };
+}
 
 export default function PreLogAddView({
   headerTitle = "계획 추가",
@@ -41,115 +54,126 @@ export default function PreLogAddView({
   onCancel,
   onSubmit,
 }: PreLogAddViewProps) {
-  const router = useRouter();
-  const [modeIndex, setModeIndex] = useState(
-    initialPlan?.type === "MEMO" ? 1 : 0,
-  );
+  const locationTitleId = useId();
+  const [initialPlace] = useState(() => toInitialPlace(initialPlan));
+  const [modeIndex, setModeIndex] = useState(initialPlan?.type === "MEMO" ? 1 : 0);
   const [locationCategory, setLocationCategory] = useState<PreLogCategory>(
     initialPlan?.category ?? "RESTAURANT",
   );
-  const [locationTitle, setLocationTitle] = useState(initialPlan?.title ?? "");
-  const [url, setUrl] = useState(initialPlan?.url ?? "");
+  const [selectedPlace, setSelectedPlace] = useState<PlaceSuggestion | null>(initialPlace);
+  const [locationTitle, setLocationTitle] = useState(
+    initialPlan?.type === "LOCATION" ? initialPlan.title : "",
+  );
   const [memoCategory, setMemoCategory] = useState<PreLogCategory>(
     initialPlan?.category ?? "RESTAURANT",
   );
-  const [memoTitle, setMemoTitle] = useState(initialPlan?.title ?? "");
+  const [memoTitle, setMemoTitle] = useState(
+    initialPlan?.type === "MEMO" ? initialPlan.title : "",
+  );
   const [content, setContent] = useState(
     initialPlan?.type === "MEMO" ? (initialPlan.content ?? "") : "",
   );
 
-  const isLinkMode = modeIndex === 0;
-  const category = isLinkMode ? locationCategory : memoCategory;
-  const setCategory = isLinkMode ? setLocationCategory : setMemoCategory;
-  const title = isLinkMode ? locationTitle : memoTitle;
-  const setTitle = isLinkMode ? setLocationTitle : setMemoTitle;
-  const isUrlInvalid = url.trim() !== "" && !isHttpUrl(url);
+  const isLocationMode = modeIndex === 0;
+  const category = isLocationMode ? locationCategory : memoCategory;
+  const setCategory = isLocationMode ? setLocationCategory : setMemoCategory;
+  const title = (isLocationMode ? locationTitle : memoTitle).trim();
+  const memoContent = content.trim();
   const isValid =
-    title.trim() !== "" &&
-    (isLinkMode ? url.trim() !== "" && !isUrlInvalid : content.trim() !== "");
+    title !== "" &&
+    (isLocationMode
+      ? !!selectedPlace && title.length <= LOCATION_TITLE_MAX_LENGTH
+      : memoContent !== "");
+  const isOriginalPlace = !!initialPlace && selectedPlace === initialPlace;
 
   const isChanged =
     !initialPlan ||
     category !== initialPlan.category ||
-    title.trim() !== initialPlan.title.trim() ||
-    (isLinkMode
-      ? url.trim() !== (initialPlan.url ?? "").trim()
-      : content.trim() !== (initialPlan.content ?? "").trim());
-  const canSubmit =
-    isValid && (isChanged || allowUnchangedSubmit) && !isSubmitting;
+    title !== initialPlan.title.trim() ||
+    (isLocationMode
+      ? !isOriginalPlace
+      : memoContent !== (initialPlan.content ?? "").trim());
+  const canSubmit = isValid && (isChanged || allowUnchangedSubmit) && !isSubmitting;
 
   const handleModeChange = (index: number) => {
     if (!initialPlan) setModeIndex(index);
   };
 
-  const handleCancel = () => {
-    if (onCancel) {
-      onCancel();
-    } else {
-      router.back();
-    }
-  };
-
   const handleSubmit = () => {
     if (!canSubmit) return;
 
-    const body: CreatePreLogPlanRequest = isLinkMode
-      ? { type: "LOCATION", category, title: title.trim(), url: url.trim() }
-      : {
-          type: "MEMO",
-          category,
-          title: title.trim(),
-          content: content.trim(),
-        };
+    let body: CreatePreLogPlanRequest;
+    if (isLocationMode) {
+      if (!selectedPlace) return;
 
-    if (onSubmit) {
-      onSubmit(body);
+      let url: string;
+      if (isOriginalPlace && initialPlan?.url) {
+        url = initialPlan.url;
+      } else {
+        const mapUrl = new URL("https://www.google.com/maps/search/");
+        mapUrl.search = new URLSearchParams({
+          api: "1",
+          query: title,
+          query_place_id: selectedPlace.id,
+        }).toString();
+        url = mapUrl.toString();
+      }
+
+      body = { type: "LOCATION", category, title, url };
     } else {
-      router.back();
+      body = { type: "MEMO", category, title, content: memoContent };
     }
+
+    onSubmit(body);
   };
 
   return (
     <main className="pb-[130px] pt-[60px]">
-      <BackHeader title={headerTitle} onBack={handleCancel} />
+      <BackHeader title={headerTitle} onBack={onCancel} />
       <div className="h-2 w-full bg-[#F1F4F9] opacity-50" />
 
-      <TabBar
-        tabs={MODE_TABS}
-        activeIndex={modeIndex}
-        onChange={handleModeChange}
-      />
+      <TabBar tabs={MODE_TABS} activeIndex={modeIndex} onChange={handleModeChange} />
 
       <div className="mt-5 flex flex-col gap-[30px]">
         <PreLogTagSelector value={category} onChange={setCategory} />
 
-        <InputField
-          label="제목"
-          placeholder={isLinkMode ? "장소 이름" : "메모 제목"}
-          value={title}
-          onChange={setTitle}
-        />
+        {isLocationMode && (
+          <>
+            <PreLogPlaceSearch value={selectedPlace} onChange={setSelectedPlace} />
+            <div className="mx-4 flex flex-col gap-[10px]">
+              <label htmlFor={locationTitleId} className="pretendard-sb-16 text-main-black">
+                목록에 표시할 이름
+              </label>
+              <input
+                id={locationTitleId}
+                type="text"
+                value={locationTitle}
+                onChange={(event) => setLocationTitle(event.target.value)}
+                autoComplete="off"
+                placeholder="이름을 입력해 주세요"
+                maxLength={LOCATION_TITLE_MAX_LENGTH}
+                required
+                className="pretendard-m-15 h-[50px] w-full rounded-[12px] bg-[#F7F8F9] px-[15px] text-main-black placeholder:text-sub-gray-2 outline-none focus:ring-1 focus:ring-main-mint"
+              />
+            </div>
+          </>
+        )}
 
-        {isLinkMode ? (
-          <InputField
-            label="URL"
-            description="지도 내 위치 표시는 카카오맵과 구글지도 링크만 지원해요."
-            placeholder="https://..."
-            value={url}
-            onChange={setUrl}
-            errorMessage={
-              isUrlInvalid
-                ? "http(s):// 링크만 입력할 수 있어요. 앞에 있는 문자를 삭제해 주세요."
-                : undefined
-            }
-          />
-        ) : (
-          <InputField
-            label="내용"
-            placeholder="메모를 입력해주세요"
-            value={content}
-            onChange={setContent}
-          />
+        {!isLocationMode && (
+          <>
+            <InputField
+              label="제목"
+              placeholder="메모 제목"
+              value={memoTitle}
+              onChange={setMemoTitle}
+            />
+            <InputField
+              label="내용"
+              placeholder="메모를 입력해주세요"
+              value={content}
+              onChange={setContent}
+            />
+          </>
         )}
 
         {errorMessage && (
@@ -161,18 +185,12 @@ export default function PreLogAddView({
         <Button
           variant="tertiary"
           bare
-          onClick={handleCancel}
+          onClick={onCancel}
           className="w-[114px] shrink-0 !border-[#CDD3DE] !bg-sub-white !font-medium"
         >
           취소
         </Button>
-        <Button
-          variant="primary"
-          disabled={!canSubmit}
-          bare
-          onClick={handleSubmit}
-          className="flex-1"
-        >
+        <Button variant="primary" disabled={!canSubmit} bare onClick={handleSubmit} className="flex-1">
           {submitLabel}
         </Button>
       </div>

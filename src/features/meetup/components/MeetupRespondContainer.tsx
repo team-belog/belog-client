@@ -19,8 +19,10 @@ export default function MeetupRespondContainer({
   isEdit: boolean;
 }) {
   const router = useRouter();
-  const datePoll = useDatePoll(meetingId);
-  const results = useDatePollResults(meetingId);
+  const datePoll = useDatePoll(meetingId, { refetchOnMount: "always" });
+  const results = useDatePollResults(meetingId, {
+    refetchOnMount: "always",
+  });
   const members = useMeetingMembers(meetingId);
   const submitResponse = useSubmitDatePollResponse(meetingId);
 
@@ -29,7 +31,13 @@ export default function MeetupRespondContainer({
     datePoll.data ? { meeting_id: String(meetingId) } : null,
   );
 
-  if (datePoll.isPending || results.isPending || members.isPending) {
+  if (
+    datePoll.isPending ||
+    results.isPending ||
+    members.isPending ||
+    !datePoll.isFetchedAfterMount ||
+    !results.isFetchedAfterMount
+  ) {
     return (
       <p className="pretendard-m-15 pt-[25px] text-center text-sub-gray-2">
         불러오는 중...

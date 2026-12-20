@@ -1,7 +1,7 @@
 import { api } from "@/lib/axios";
 import { ENDPOINTS } from "@/constants/endpoints";
 import { ApiResponse } from "@/lib/apiError";
-import { GetPhotoUploadUrlsResponse, LikePhotoResponse, PhotoMetadataInput, PhotoUploadRequest, PostLogMeetingInfo, PostLogPhotoListRequest, PostLogPhotoListResponse, PostLogTicketDetail, RegisterPhotoMetadataResponse } from "../types";
+import { GetPhotoUploadUrlsResponse, LikePhotoResponse, PhotoMetadataInput, PhotoUploadRequest, PostLogMeetingInfo, PostLogPhoto, PostLogPhotoListRequest, PostLogPhotoListResponse, PostLogTicketDetail, RegisterPhotoMetadataResponse } from "../types";
 
 export async function getPostLogTicket(ticketId: number): Promise<PostLogTicketDetail> {
     const { data } = await api.get<ApiResponse<PostLogTicketDetail>>(
@@ -48,6 +48,13 @@ export async function registerPhotoMetadata(meetingId: number, photos: PhotoMeta
     const { data } = await api.post<ApiResponse<RegisterPhotoMetadataResponse>>(
         ENDPOINTS.postLog.registerPhotoMetadata(meetingId),
         { photos }
+    );
+    return data.data;
+}
+
+export async function getPostLogPhoto(photoId: number): Promise<PostLogPhoto> {
+    const { data } = await api.get<ApiResponse<PostLogPhoto>>(
+        ENDPOINTS.postLog.getPhoto(photoId)
     );
     return data.data;
 }

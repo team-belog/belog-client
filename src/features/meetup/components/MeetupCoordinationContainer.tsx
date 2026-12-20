@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import MeetupCoordinationView from "@/features/meetup/components/MeetupCoordinationView";
 import { useConfirmMeetingDate } from "@/features/meetup/hooks/useConfirmMeetingDate";
 import { useDatePollResults } from "@/features/meetup/hooks/useDatePollResults";
+import { useMeetingMembers } from "@/features/meetup/hooks/useMeetingMembers";
 import { useSendDatePollReminder } from "@/features/meetup/hooks/useSendDatePollReminder";
 import { useTrackView } from "@/hooks/useTrackView";
 
@@ -17,6 +18,7 @@ export default function MeetupCoordinationContainer({
 }) {
   const { data, isPending, isError, error, refetch } =
     useDatePollResults(meetingId);
+  const members = useMeetingMembers(meetingId);
   const confirmDate = useConfirmMeetingDate(meetingId);
   const sendReminder = useSendDatePollReminder(meetingId);
   const router = useRouter();
@@ -49,9 +51,19 @@ export default function MeetupCoordinationContainer({
     );
   }
 
+  const myMemberId = members.data?.items.find(
+    (member) => member.isMe,
+  )?.groupMemberId;
+  const hasResponded = data.candidateDateResults.some((result) =>
+    [...result.availableMembers, ...result.unavailableMembers].some(
+      (member) => member.groupMemberId === myMemberId,
+    ),
+  );
+
   return (
     <MeetupCoordinationView
       isHost={isHost}
+      hasResponded={hasResponded}
       results={data}
       isConfirming={confirmDate.isPending}
       confirmErrorMessage={confirmDate.error?.message}

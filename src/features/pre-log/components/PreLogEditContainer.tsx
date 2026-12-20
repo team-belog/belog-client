@@ -92,6 +92,7 @@ export default function PreLogEditContainer({
       allowUnchangedSubmit={hasNoAddress}
       isSubmitting={updatePlan.isPending}
       errorMessage={updatePlan.error?.message}
+      onCancel={() => router.back()}
       onSubmit={handleSubmit}
     />
   );

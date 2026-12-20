@@ -15,6 +15,8 @@ interface PreLogPlanListProps {
   onEditPlan?: (plan: PreLogPlan) => void;
   onTogglePlanPin?: (plan: PreLogPlan) => void;
   onLikePlan?: (plan: PreLogPlan) => void;
+  onFocusPlan?: (plan: PreLogPlan) => void;
+  canFocusPlan?: (plan: PreLogPlan) => boolean;
   emptyMessage?: string;
   emptyClassName?: string;
   className?: string;
@@ -28,6 +30,8 @@ export default function PreLogPlanList({
   onEditPlan,
   onTogglePlanPin,
   onLikePlan,
+  onFocusPlan,
+  canFocusPlan,
   emptyMessage,
   emptyClassName,
   className = "flex flex-col gap-5",
@@ -92,6 +96,7 @@ export default function PreLogPlanList({
           onEdit={onEditPlan}
           onTogglePin={onTogglePlanPin}
           onLike={onLikePlan}
+          onFocus={canFocusPlan && !canFocusPlan(plan) ? undefined : onFocusPlan}
         />
       ))}
       <div ref={sentinelRef} className="h-px shrink-0" />
