@@ -62,7 +62,7 @@ export type BillsResponse = {
 }
 
 export type Bills = {
-  dayNumber: number
+  dayNumber: string
   paymentDate: string
   dailyTotalAmounts: SpentAmount[]
   bills: Bill[]
@@ -78,7 +78,7 @@ export type Bill = {
 
 export type BillDetailResponse = {
   billId: number
-  dayNumber: number
+  dayNumber: string
   paymentDate: string
   title: string
   payerNickname: string
@@ -153,4 +153,30 @@ export type ReceiptAnalysisResponse = {
   items: ReceiptAnalysisItem[]
   totalAmount: number
   requiresConfirmation: boolean
+}
+
+export type SettlementDetailParticipant = {
+  meetingParticipantId: number
+  nickname: string
+  profileImageUrl: string | null
+  isMe: boolean
+}
+
+export type SettlementDetailTransaction = {
+  billId: number
+  billTitle: string
+  occurredAt: string
+  sender: SettlementDetailParticipant
+  receiver: SettlementDetailParticipant
+  amount: number
+  direction: "SAME_AS_REQUEST" | "OPPOSITE_TO_REQUEST"
+  cumulativeAmount: number
+}
+
+export type SettlementDetailResponse = {
+  settlementRequestId: number
+  currency: string
+  amount: number
+  status: SettlementRequestStatus
+  transactions: SettlementDetailTransaction[]
 }

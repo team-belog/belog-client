@@ -20,7 +20,7 @@ export type MeetingScheduleType = "FIXED" | "POLL";
 
 export type MeetingStatus = "SCHEDULING" | "CONFIRMED";
 
-export type LogStatus = "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
+export type LogStatus = "NOT_STARTED" | "IN_PROGRESS";
 
 export type MeetingDetailData = {
   meetingId: number;
@@ -119,4 +119,23 @@ export type MeetingMemberDto = {
   nickname: string;
   profileImageUrl: string | null;
   isMe: boolean;
+};
+
+export type UpdateMeetingMembersRequest = {
+  // 수정 후 참여자 전체 목록. 방장은 항상 참여자로 유지되므로 제외
+  participantMemberIds: number[];
+};
+
+export type MeetingMemberOptionsData = {
+  items: MeetingMemberOptionDto[];
+};
+
+export type MeetingMemberOptionDto = {
+  groupMemberId: number;
+  nickname: string;
+  profileImageUrl: string | null;
+  isMe: boolean;
+  isParticipant: boolean;
+  // 방장, 만남 생성자, Bill-log 기록이 있는 참여자와 미참여자는 false
+  isRemovable: boolean;
 };

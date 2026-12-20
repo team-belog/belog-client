@@ -7,6 +7,7 @@ import { useDatePoll } from "@/features/meetup/hooks/useDatePoll";
 import { useDatePollResults } from "@/features/meetup/hooks/useDatePollResults";
 import { useMeetingMembers } from "@/features/meetup/hooks/useMeetingMembers";
 import { useSubmitDatePollResponse } from "@/features/meetup/hooks/useSubmitDatePollResponse";
+import { useTrackView } from "@/hooks/useTrackView";
 
 export default function MeetupRespondContainer({
   meetingId,
@@ -24,6 +25,11 @@ export default function MeetupRespondContainer({
   });
   const members = useMeetingMembers(meetingId);
   const submitResponse = useSubmitDatePollResponse(meetingId);
+
+  useTrackView(
+    "Date Poll Viewed",
+    datePoll.data ? { meeting_id: String(meetingId) } : null,
+  );
 
   if (
     datePoll.isPending ||

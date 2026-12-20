@@ -35,7 +35,6 @@ export default function MeetupRequestComplete({
         <Button
           bare
           variant="light"
-          disabled={false}
           onClick={onGoGroupHome}
           className="w-[114px] shrink-0 border border-[#CDD3DE] bg-sub-white text-main-black"
         >
@@ -44,7 +43,6 @@ export default function MeetupRequestComplete({
         <Button
           bare
           variant="primary"
-          disabled={false}
           onClick={onSelectMyDates}
           className="flex-1"
         >

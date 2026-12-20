@@ -7,6 +7,7 @@ import { useConfirmMeetingDate } from "@/features/meetup/hooks/useConfirmMeeting
 import { useDatePollResults } from "@/features/meetup/hooks/useDatePollResults";
 import { useMeetingMembers } from "@/features/meetup/hooks/useMeetingMembers";
 import { useSendDatePollReminder } from "@/features/meetup/hooks/useSendDatePollReminder";
+import { useTrackView } from "@/hooks/useTrackView";
 
 export default function MeetupCoordinationContainer({
   meetingId,
@@ -21,6 +22,11 @@ export default function MeetupCoordinationContainer({
   const confirmDate = useConfirmMeetingDate(meetingId);
   const sendReminder = useSendDatePollReminder(meetingId);
   const router = useRouter();
+
+  useTrackView(
+    "Date Poll Results Viewed",
+    data ? { meeting_id: String(meetingId) } : null,
+  );
 
   if (isPending) {
     return (

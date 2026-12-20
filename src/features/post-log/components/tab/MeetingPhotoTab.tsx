@@ -7,14 +7,17 @@ import { useSearchParams } from "next/navigation";
 import Button from "@/components/ui/Button";
 import GuideField from "@/components/ui/GuideField";
 import TimePhotoGroup from "../TimePhotoGroup";
+import Toast from "@/components/ui/Toast";
 import { useGetPostLogPhotoList } from "@/features/post-log/hooks/useGetPostLogPhotoList";
 import { useUploadPostLogPhotos } from "@/features/post-log/hooks/useUploadPostLogPhotos";
 import { PostLogPhoto } from "@/features/post-log/types/index"
 import { useLikePhoto } from "@/features/post-log/hooks/useLikePhoto"
 import { useUnlikePhoto } from "../../hooks/useUnLikePhoto";
+import { useToast } from "@/hooks/useToast";
+import { toApiError } from "@/lib/apiError";
 
-function formatDayLabel(dayNumber: number, date: string) {
-  const num = dayNumber >= 0 ? String(dayNumber).padStart(2, "0") : String(dayNumber);
+function formatDayLabel(dayNumber: string, date: string) {
+  const num = dayNumber;
   const [year, month, day] = date.split("-");
   return `Day${num} (${year.slice(2)}.${month}.${day})`;
 }
@@ -39,6 +42,7 @@ export default function MeetingPhotoTab() {
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast, showToast, hideToast } = useToast();
 
   const { mutate: uploadPhotos, isPending: isUploading } = useUploadPostLogPhotos(meetingId);
   const { mutate: like } = useLikePhoto(meetingId);
@@ -47,7 +51,7 @@ export default function MeetingPhotoTab() {
   const { data, isLoading, isFetchingNextPage, hasNextPage, fetchNextPage } = useGetPostLogPhotoList(meetingId);
 
   const mergedDays = (() => {
-    const map = new Map<number, { dayNumber: number; date: string; photos: PostLogPhoto[] }>();
+    const map = new Map<string, { dayNumber: string; date: string; photos: PostLogPhoto[] }>();
     data?.pages.forEach((page) => {
       page.days.forEach((day) => {
         const existing = map.get(day.dayNumber);
@@ -58,7 +62,7 @@ export default function MeetingPhotoTab() {
         }
       });
     });
-    return Array.from(map.values()).sort((a, b) => a.dayNumber - b.dayNumber);
+    return Array.from(map.values()).sort((a, b) => Number(a.dayNumber) - Number(b.dayNumber));
   })();
 
   const allPhotos = mergedDays.flatMap((day) => day.photos);
@@ -108,7 +112,7 @@ export default function MeetingPhotoTab() {
                   onLike={handleLike}
                   onClick={(id) => {
                     const photo = allPhotos.find((p) => p.photoId === id);
-                    if (photo) router.push(`/post-log/${id}?photoUrl=${encodeURIComponent(photo.photoUrl)}&meetingId=${meetingId}&likeCount=${photo.likeCount}&likedByMe=${photo.likedByMe}`);
+                    if (photo) router.push(`/post-log/${id}`);
                   }}
                 />
               ))}
@@ -128,13 +132,16 @@ export default function MeetingPhotoTab() {
         ref={fileInputRef}
         onChange={(e) => {
           const files = Array.from(e.target.files ?? []);
-          if (files.length > 0) uploadPhotos(files);
+          if (files.length > 0) uploadPhotos(files, {
+            onError: (err) => showToast(toApiError(err).message, "error"),
+          });
           e.target.value = "";
         }}
       />
       <Button variant="primary" disabled={isUploading} onClick={() => fileInputRef.current?.click()} className="fixed bottom-0 left-0 right-0 bg-white">
         {isUploading ? "업로드 중..." : "사진 추가"}
       </Button>
+      <Toast message={toast.message} type={toast.type} visible={toast.visible} onHide={hideToast} />
     </>
   );
 }

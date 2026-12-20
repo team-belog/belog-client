@@ -15,6 +15,7 @@ interface InputFieldProps {
   inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
   required?: boolean;
   maxLength?: number;
+  counterPosition?: "inside" | "below";
 }
 
 export default function InputField({
@@ -30,9 +31,11 @@ export default function InputField({
   inputMode,
   required = false,
   maxLength,
+  counterPosition = "inside",
 }: InputFieldProps) {
   const hasCounter = maxLength !== undefined;
-  const clearable = !hasCounter && !readOnly;
+  const hasInsideCounter = hasCounter && counterPosition === "inside";
+  const clearable = !hasInsideCounter && !readOnly;
 
   return (
     <div className="mx-4 flex flex-col gap-[10px]">
@@ -60,9 +63,9 @@ export default function InputField({
           maxLength={maxLength}
           aria-required={required || undefined}
           aria-invalid={errorMessage ? true : undefined}
-          className={`pretendard-m-15 h-[50px] w-full rounded-[12px] bg-[#F7F8F9] px-[15px] text-main-black placeholder:text-sub-gray-2 outline-none ${hasCounter ? "pr-[50px]" : ""} ${clearable ? "pr-[41px]" : ""} ${readOnly ? "" : "hover:border hover:border-main-mint"}`}
+          className={`pretendard-m-15 h-[50px] w-full rounded-[12px] bg-[#F7F8F9] px-[15px] text-main-black placeholder:text-sub-gray-2 outline-none ${hasInsideCounter ? "pr-[50px]" : ""} ${clearable ? "pr-[41px]" : ""} ${readOnly ? "" : "hover:border hover:border-main-mint"}`}
         />
-        {hasCounter && (
+        {hasInsideCounter && (
           <span className="pretendard-m-12 absolute bottom-[9px] right-[15px] text-sub-gray-2">
             {value.length}/{maxLength}
           </span>
@@ -78,6 +81,11 @@ export default function InputField({
           </button>
         )}
       </div>
+      {hasCounter && counterPosition === "below" && (
+        <p className="pretendard-m-12 pr-[15px] text-right text-sub-gray-2">
+          {value.length}/{maxLength}
+        </p>
+      )}
       {errorMessage && (
         <p className="pretendard-m-12 text-red-500">{errorMessage}</p>
       )}

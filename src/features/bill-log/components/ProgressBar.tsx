@@ -9,7 +9,7 @@ interface ProgressBarProps {
 export default function ProgressBar({ current, total }: ProgressBarProps) {
   const remaining = total - current;
   const percent = total === 0 ? 0 : Math.min(current / total, 1);
-  const isFlipped = percent > 0.8;
+  const isFlipped = percent > 0.5;
   const mascotLeft = `min(calc(${percent * 100}% - 0px), calc(100% - 24px))`;
 
   const getProgressText = () => {
