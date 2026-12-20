@@ -10,21 +10,19 @@ export default function GoogleAuthButton() {
   };
 
   return (
-    <div className="flex w-full flex-col items-center">
-      <Button
-        variant="tertiary"
-       
-        onClick={handleGoogleLogin}
-        className="pb-[20px]"
-      >
-        <Image
-          src="/icons/auth/google-logo.svg"
-          alt="Google Icon"
-          width={24}
-          height={24}
-        />
-        구글로 계속하기
-      </Button>
-    </div>
+    <Button
+      bare
+      variant="tertiary"
+      onClick={handleGoogleLogin}
+      className="w-full gap-[10px]"
+    >
+      <Image
+        src="/icons/auth/google-logo.svg"
+        alt="Google Icon"
+        width={24}
+        height={24}
+      />
+      Google로 계속하기
+    </Button>
   );
 }

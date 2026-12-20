@@ -1,6 +1,7 @@
 export const ENDPOINTS = {
   auth: {
     googleLogin: "/auth/google",
+    appleWebStart: "/auth/apple/web/start",
     refresh: "/auth/refresh",
     logout: "/auth/logout",
   },

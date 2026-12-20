@@ -2,7 +2,7 @@ import BackHeader from "@/components/layout/BackHeader";
 import Divider from "@/components/layout/Divider";
 import AuthIntro from "@/features/auth/components/shared/AuthIntro";
 import BelogLogo from "@/features/auth/components/shared/BelogLogo";
-import GoogleAuthButton from "@/features/auth/components/shared/GoogleAuthButton";
+import SocialAuthButtons from "@/features/auth/components/shared/SocialAuthButtons";
 import RegisterPrompt from "@/features/auth/components/login/RegisterPrompt";
 
 export default function LoginPage() {
@@ -14,7 +14,7 @@ export default function LoginPage() {
         <BelogLogo />
         <AuthIntro />
       </div>
-      <GoogleAuthButton />
+      <SocialAuthButtons />
       <RegisterPrompt />
     </main>
   );

@@ -2,7 +2,7 @@
 
 interface ButtonProps {
   children: React.ReactNode;
-  onClick: () => void;
+  onClick?: () => void;
   type?: "button" | "submit" | "reset";
   variant: "primary" | "secondary" | "light" | "tertiary";
   disabled?: boolean;
