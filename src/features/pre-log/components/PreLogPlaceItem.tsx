@@ -21,6 +21,7 @@ interface PreLogPlaceItemProps {
   onDelete?: (plan: PreLogPlan) => void;
   onTogglePin?: (plan: PreLogPlan) => void;
   onLike?: (plan: PreLogPlan) => void;
+  onFocus?: (plan: PreLogPlan) => void;
 }
 
 export default function PreLogPlaceItem({
@@ -29,6 +30,7 @@ export default function PreLogPlaceItem({
   onDelete,
   onTogglePin,
   onLike,
+  onFocus,
 }: PreLogPlaceItemProps) {
   const { type, title, content, category, likeCount, likedByMe, canDelete, pinned } = plan;
   // 위치는 주소, 메모는 본문 미리보기
@@ -72,9 +74,21 @@ export default function PreLogPlaceItem({
             {likeCount > 0 && likeCount}
           </button>
         </div>
-        <p className="pretendard-m-15 text-main-black">{title}</p>
-        {description && (
-          <p className="line-clamp-1 text-[12px] text-sub-gray-2">{description}</p>
+        {onFocus ? (
+          <button
+            type="button"
+            onClick={() => onFocus(plan)}
+            aria-label={`${title} 지도에서 보기`}
+            className="flex w-full min-w-0 flex-col items-start gap-[5px] text-left focus-visible:outline-main-mint"
+          >
+            <span className="pretendard-m-15 text-main-black">{title}</span>
+            {description && <span className="line-clamp-1 text-[12px] text-sub-gray-2">{description}</span>}
+          </button>
+        ) : (
+          <>
+            <p className="pretendard-m-15 text-main-black">{title}</p>
+            {description && <p className="line-clamp-1 text-[12px] text-sub-gray-2">{description}</p>}
+          </>
         )}
       </div>
 

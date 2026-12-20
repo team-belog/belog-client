@@ -5,7 +5,9 @@ import {
   compareAsc,
   differenceInCalendarDays,
   format,
+  isBefore,
   parseISO,
+  startOfDay,
 } from "date-fns";
 import { useRouter } from "next/navigation";
 
@@ -61,8 +63,10 @@ export default function MeetupCandidateEditContainer({
           parseISO(ranges[0].startDate),
         )
       : 0;
+    const today = startOfDay(new Date());
     const initialStartDates = ranges
       .map((range) => parseISO(range.startDate))
+      .filter((startDate) => !isBefore(startDate, today))
       .sort(compareAsc);
 
     const handleSubmit = (startDates: Date[]) => {

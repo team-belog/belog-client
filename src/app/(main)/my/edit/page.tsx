@@ -16,6 +16,7 @@ import { useGetProfileImageUploadUrl } from "@/features/auth/hooks/useGetProfile
 import { useGetMyBankAccount } from "@/features/my/hooks/useGetMyBankAccount";
 import { useUpdateMyBankAccount } from "@/features/my/hooks/useUpdateMyBankAccount";
 import type { BankCode } from "@/features/auth/types";
+import { track } from "@/lib/amplitude";
 
 export default function ProfileEditPage() {
   const router = useRouter();
@@ -61,26 +62,56 @@ export default function ProfileEditPage() {
     bank !== (bankAccount?.bankCode ?? "") ||
     accountNumber !== (bankAccount?.accountNumber ?? "");
 
+  const nicknameChanged = nickname !== profile?.nickname;
+  const needsNicknameCheck = nicknameChanged && nicknameStatus !== "available";
+  const canSave =
+    !!profile &&
+    !needsNicknameCheck &&
+    (nicknameChanged || !!selectedFile || bankChanged) &&
+    !isPending;
+
   const submitUpdate = (profileImageObjectKey?: string) => {
-    updateProfile(
-      {
-        nickname,
-        ...(profileImageObjectKey
-          ? { profileImageObjectKey, profileImageType: "CUSTOM" }
-          : {}),
-      },
-      {
-        onSuccess: () => {
-          updateBankAccount(
-            { bankCode: bank as BankCode, accountNumber },
-            { onSuccess: () => router.back() }
-          );
-        },
+    const updatedFields = [
+      nicknameChanged && "nickname",
+      profileImageObjectKey && "profile_image",
+      bankChanged && "bank_account",
+    ].filter(Boolean);
+
+    const profileChanged = nicknameChanged || !!profileImageObjectKey;
+
+    const afterProfileUpdate = () => {
+      if (bankChanged) {
+        updateBankAccount(
+          { bankCode: bank as BankCode, accountNumber },
+          {
+            onSuccess: () => {
+              if (updatedFields.length > 0) track("Profile Updated", { updated_field: updatedFields });
+              router.back();
+            },
+          }
+        );
+      } else {
+        if (updatedFields.length > 0) track("Profile Updated", { updated_field: updatedFields });
+        router.back();
       }
-    );
+    };
+
+    if (profileChanged) {
+      updateProfile(
+        {
+          nickname: nicknameChanged ? nickname : (profile?.nickname ?? nickname),
+          ...(profileImageObjectKey ? { profileImageObjectKey, profileImageType: "CUSTOM" } : {}),
+        },
+        { onSuccess: afterProfileUpdate }
+      );
+    } else {
+      afterProfileUpdate();
+    }
   };
 
   const handleSave = () => {
+    if (!canSave) return;
+
     if (selectedFile) {
       getUploadUrl(
         { contentType: selectedFile.type, fileSize: selectedFile.size },
@@ -122,6 +153,11 @@ export default function ProfileEditPage() {
         </button>
       </div>
       <NicknameField value={nickname} onChange={setNickname} onStatusChange={setNicknameStatus} />
+      {profile && needsNicknameCheck && nicknameStatus === "idle" && (
+        <p className="mx-4 mt-2 pretendard-m-12 text-sub-gray-1" role="status">
+          닉네임을 변경하려면 중복확인을 완료해 주세요.
+        </p>
+      )}
       <div className="mt-[30px] flex flex-col gap-[20px] pb-[114px]">
         <p className="mx-4 pretendard-sb-16 text-main-black">정산받을 계좌</p>
         <div className="flex flex-col gap-[30px]">
@@ -132,7 +168,7 @@ export default function ProfileEditPage() {
       <Button
         className="fixed bottom-0"
         variant="primary"
-        disabled={(nicknameStatus !== "available" && !selectedFile && !bankChanged) || isPending}
+        disabled={!canSave}
         onClick={handleSave}
       >
         {isPending ? "저장 중..." : "저장하기"}

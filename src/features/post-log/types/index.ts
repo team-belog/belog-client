@@ -11,7 +11,7 @@ export type PostLogTicketDetail = {
     startDate: string;
     endDate: string;
     location: string;
-    members: TicketMember[];
+    participants: TicketMember[];
 };
 
 export type PostLogParticipant = {
@@ -91,10 +91,11 @@ export type PostLogPhoto = {
     capturedAt: string;
     likeCount: number;
     likedByMe: boolean;
+    meetingId?: number;
 }
 
 export type PostLogPhotoDay = {
-    dayNumber: number;
+    dayNumber: string;
     date: string;
     photos: PostLogPhoto[];
 }

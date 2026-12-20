@@ -2,7 +2,7 @@
 
 import { differenceInCalendarDays, format, parseISO } from "date-fns";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import BackHeader from "@/components/layout/BackHeader";
 import Button from "@/components/ui/Button";
@@ -71,7 +71,8 @@ export default function PreLogView({
   onTogglePlanLike,
 }: PreLogViewProps) {
   const router = useRouter();
-  const [mainTabIndex, setMainTabIndex] = useState(0);
+  const searchParams = useSearchParams();
+  const [mainTabIndex, setMainTabIndex] = useState(() => searchParams.get("tab") === "map" ? 1 : 0);
   const [categoryFilter, setCategoryFilter] = useState<PreLogFilter>("all");
   const [isEditingSummary, setIsEditingSummary] = useState(false);
   const [isEditDatesOpen, setIsEditDatesOpen] = useState(false);
@@ -140,14 +141,23 @@ export default function PreLogView({
     setIsEditDatesOpen(false);
   };
 
-  // 위치는 등록한 지도 링크를 새 탭으로 열고, 메모는 상세 화면으로 이동
   const handleSelectPlan = (plan: PreLogPlan) => {
     if (onSelectPlan) {
       onSelectPlan(plan);
       return;
     }
     if (plan.type === "LOCATION") {
-      if (plan.url) window.open(plan.url, "_blank", "noopener,noreferrer");
+      if (!plan.url) return;
+
+      const isStandalone =
+        window.matchMedia("(display-mode: standalone)").matches ||
+        (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+      if (isStandalone) {
+        window.location.assign(plan.url);
+      } else {
+        window.open(plan.url, "_blank", "noopener,noreferrer");
+      }
       return;
     }
     router.push(
