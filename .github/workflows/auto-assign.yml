@@ -1,7 +1,7 @@
 name: Auto Assign
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, ready_for_review, reopened]
 
 permissions:
@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   assign-author:
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - name: Assign PR author
