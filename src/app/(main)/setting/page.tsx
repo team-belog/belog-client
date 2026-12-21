@@ -29,18 +29,16 @@ function SwitchToggle({ checked = false, onChange }: { checked: boolean; onChang
   );
 }
 
-function SettingRow({ label, children, account, onClick }: { label: string; children?: React.ReactNode; account?: boolean; onClick?: () => void }) {
-  const router = useRouter();
-
+function SettingRow({ label, children, arrowIcon, danger, onClick }: { label: string; children?: React.ReactNode; arrowIcon?: boolean; danger?: boolean; onClick?: () => void }) {
   return (
     <div
       className="flex h-[62px] items-center justify-between px-4 border-b border-gray-300 cursor-pointer"
       onClick={onClick}
     >
-      <p className="pretendard-m-15 text-main-black">{label}</p>
-      {account && (
-        <button type="button" aria-label="계정 설정" onClick={() => router.push("/setting/account")}>
-          <ChevronIcon width={26} height={32} scale={0.7} className="text-sub-gray-2" />
+      <p className={`pretendard-m-15 ${danger ? "text-red-500" : "text-main-black"}`}>{label}</p>
+      {arrowIcon && (
+        <button type="button" aria-label="설정 상세 페이지로 이동" onClick={onClick}>
+          <ChevronIcon width={26} height={32} scale={0.7} className="text-sub-gray-3" />
         </button>
       )}
       {children}
@@ -49,6 +47,8 @@ function SettingRow({ label, children, account, onClick }: { label: string; chil
 }
 
 export default function SettingPage() {
+  const router = useRouter();
+
   const { mutate: logout } = useLogout();
   const { mutate: withdraw, isPending: isWithdrawing } = useWithdrawAccount();
   const { data: notificationSettings } = useNotificationSettings();
@@ -92,25 +92,35 @@ export default function SettingPage() {
   };
 
   return (
-    <main className="flex flex-col pt-[60px]">
+    <main className="flex flex-col pt-[60px] w-full min-h-dvh bg-white">
       <BackHeader title="설정" />
       <Divider />
-      <SettingRow label="알림 설정">
-        <SwitchToggle
-          checked={notificationEnabled}
-          onChange={handleNotificationToggle}
-        />
-      </SettingRow>
-      {pushPermission === "denied" && (
-        <p className="pretendard-m-12 px-4 pt-2 text-sub-gray-2">
-          브라우저 알림 권한이 차단돼 있어요. 브라우저 설정에서 알림을 허용해 주세요.
-        </p>
-      )}
-      <SettingRow label="계좌 관리" account={true} />
-      {!isAppMode && <SettingRow label="홈 화면 추가" onClick={install} />}
-      <SettingRow label="로그아웃" onClick={() => setModal("logout")} />
-      <SettingRow label="회원 탈퇴" onClick={() => setModal("withdraw")} />
 
+      <div className="flex flex-1 flex-col justify-between">
+        <div className="px-4">
+          <SettingRow label="알림 설정">
+          <SwitchToggle
+            checked={notificationEnabled}
+            onChange={handleNotificationToggle}
+            />
+          </SettingRow>
+          {pushPermission === "denied" && (
+            <p className="pretendard-m-12 px-4 pt-2 text-sub-gray-2">
+              브라우저 알림 권한이 차단돼 있어요. 브라우저 설정에서 알림을 허용해 주세요.
+            </p>
+          )}
+          <SettingRow label="계좌 관리" arrowIcon={true} onClick={() => router.push("/setting/account")} />
+          {!isAppMode && <SettingRow label="홈 화면 추가" arrowIcon={true} onClick={install} />}
+          <SettingRow label="개인정보 처리방침" arrowIcon={true} onClick={() => router.push("/setting/privacy")} />
+          <SettingRow label="이용약관" arrowIcon={true} onClick={() => router.push("/setting/terms")} />
+        </div>
+
+        <div className="w-full px-4">
+          <SettingRow label="로그아웃" onClick={() => setModal("logout")} />
+          <SettingRow label="회원 탈퇴" danger onClick={() => setModal("withdraw")} />
+        </div>
+      </div>
+      
       <Modal
         isOpen={modal === "logout"}
         message="로그아웃 하시겠습니까?"
