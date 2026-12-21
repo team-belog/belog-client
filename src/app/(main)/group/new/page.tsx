@@ -11,15 +11,20 @@ import GroupMemberLimitNotice from "@/features/group/components/GroupMemberLimit
 import GroupCoverImagePicker from "@/features/group/components/GroupCoverImagePicker";
 import { useCreateGroup } from "@/features/group/hooks/useCreateGroup";
 
+const GROUP_NAME_MAX_LENGTH = 12;
+
 export default function GroupNewPage() {
   const router = useRouter();
   const [groupName, setGroupName] = useState("");
   const [coverImage, setCoverImage] = useState<File | null>(null);
   const { mutate, isPending, error } = useCreateGroup();
+  const name = groupName.trim();
+  const canSubmit = name.length > 0 && groupName.length <= GROUP_NAME_MAX_LENGTH && !isPending;
 
   const handleSubmit = () => {
+    if (!canSubmit) return;
     mutate(
-      { name: groupName.trim(), coverImage },
+      { name, coverImage },
       {
         onSuccess: (group) => {
           const params = new URLSearchParams({
@@ -47,8 +52,9 @@ export default function GroupNewPage() {
           label="그룹명"
           placeholder="ex. 피블이들 모여라"
           value={groupName}
-          onChange={setGroupName}
-          labelClassName="pretendard-sb-16"
+          onChange={(value) => setGroupName(value.slice(0, GROUP_NAME_MAX_LENGTH))}
+          maxLength={GROUP_NAME_MAX_LENGTH}
+          counterPosition="below"
         />
       </div>
       <div className="fixed bottom-0 left-0 right-0 bg-white">
@@ -60,7 +66,7 @@ export default function GroupNewPage() {
         <Button
           onClick={handleSubmit}
           variant="primary"
-          disabled={groupName.trim().length === 0 || isPending}
+          disabled={!canSubmit}
         >
           {isPending ? "만드는 중..." : "시작하기"}
         </Button>

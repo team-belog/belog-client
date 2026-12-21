@@ -2,15 +2,19 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 
 import ImageCropModal from "@/components/ui/ImageCropModal";
 import ImageUploadIcon from "@/components/ui/ImageUploadIcon";
+import Toast from "@/components/ui/Toast";
+import { useToast } from "@/hooks/useToast";
 import {
   GROUP_COVER_ASPECT,
   GROUP_COVER_OUTPUT,
 } from "@/features/group/constants/coverImage";
 
 interface GroupCoverSectionProps {
+  groupId: number;
   name: string;
   inviteCode: string;
   coverImageUrl?: string;
@@ -20,6 +24,7 @@ interface GroupCoverSectionProps {
 }
 
 export default function GroupCoverSection({
+  groupId,
   name,
   inviteCode,
   coverImageUrl,
@@ -28,25 +33,21 @@ export default function GroupCoverSection({
   onChangeCoverImage,
 }: GroupCoverSectionProps) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [copied, setCopied] = useState(false);
   const [originalUrl, setOriginalUrl] = useState<string | null>(null);
+  const { toast, showToast, hideToast } = useToast();
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(inviteCode);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // 클립보드 접근 권한이 없는 환경에서는 무시
-    }
+      showToast("초대코드가 복사되었습니다.");
+    } catch {}
   };
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    e.target.value = ""; // 같은 파일 다시 선택해도 onChange 발생하도록
+    e.target.value = "";
     if (!file) return;
 
-    // 바로 업로드하지 않고 크롭 모달에서 배너 비율로 먼저 자름
     setOriginalUrl(URL.createObjectURL(file));
   };
 
@@ -62,12 +63,20 @@ export default function GroupCoverSection({
 
   return (
     <div className="relative h-[203px] w-full overflow-hidden bg-main-cool-gray">
-      {coverImageUrl && <Image src={coverImageUrl} alt="" fill className="object-cover" />}
+      {coverImageUrl && (
+        <Image src={coverImageUrl} alt="" fill className="object-cover" />
+      )}
       <div className="absolute inset-0 bg-black/30" />
 
-      <div className="absolute left-4 top-[17px] flex w-[144px] flex-col gap-2">
-        <p className="pretendard-sb-20 text-main-white">{name}</p>
-        <p className="pretendard-m-12 text-main-white">그룹의 약속을 확인해 보세요</p>
+      <div
+        className={`absolute left-4 top-[17px] flex min-w-0 flex-col gap-2 ${canEditCoverImage ? "right-[118px]" : "right-4"}`}
+      >
+        <p title={name} className="pretendard-sb-20 truncate text-main-white">
+          {name}
+        </p>
+        <p className="pretendard-m-12 text-main-white">
+          그룹의 약속을 확인해 보세요
+        </p>
       </div>
 
       {canEditCoverImage && (
@@ -81,7 +90,11 @@ export default function GroupCoverSection({
             <span className="pretendard-m-12 text-sub-gray-3">
               {isUpdatingCoverImage ? "변경 중..." : "이미지 변경"}
             </span>
-            <ImageUploadIcon width={25} height={25} className="text-sub-gray-3" />
+            <ImageUploadIcon
+              width={25}
+              height={25}
+              className="text-sub-gray-3"
+            />
           </button>
           <input
             ref={inputRef}
@@ -104,16 +117,38 @@ export default function GroupCoverSection({
         </>
       )}
 
+      <Link
+        href={`/group/${groupId}/members`}
+        className="absolute bottom-[17px] left-4 flex items-center gap-[5px]"
+      >
+        <Image
+          src="/icons/group/people-fill.svg"
+          alt=""
+          width={25}
+          height={25}
+        />
+        <span className="pretendard-m-12 text-main-cool-gray">전체 멤버</span>
+      </Link>
+
       <div className="absolute bottom-[15px] right-4 flex items-center gap-5">
-        <p className="pretendard-m-12 text-sub-gray-3">초대코드 · {inviteCode}</p>
+        <p className="pretendard-m-12 text-sub-gray-3">
+          초대코드 · {inviteCode}
+        </p>
         <button
           type="button"
           onClick={handleCopy}
           className="pretendard-m-12 flex h-[29px] items-center justify-center rounded-[100px] border border-sub-gray-3 bg-sub-white px-[15px] text-sub-gray-2"
         >
-          {copied ? "복사됨" : "복사"}
+          복사
         </button>
       </div>
+
+      <Toast
+        message={toast.message}
+        type={toast.type}
+        visible={toast.visible}
+        onHide={hideToast}
+      />
     </div>
   );
 }

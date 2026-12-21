@@ -4,14 +4,14 @@ interface PostLogLikeButtonProps {
   onLike?: () => void;
 }
 
-function HeartIcon({ color }: { color: string }) {
+function HeartIcon() {
   return (
-    <svg width="25.1597" height="22.113" viewBox="0 0 25.1597 22.113" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path
-        d="M7.74733 1.84095C4.4854 1.84095 1.84095 4.4854 1.84095 7.74733C1.84095 13.6537 8.82122 19.0232 12.5798 20.2721C16.3384 19.0232 23.3187 13.6537 23.3187 7.74733C23.3187 4.4854 20.6743 1.84095 17.4123 1.84095C15.4149 1.84095 13.6483 2.83269 12.5798 4.35063C12.0351 3.57495 11.3115 2.94191 10.4704 2.50506C9.6292 2.06821 8.69517 1.84042 7.74733 1.84095Z"
-        fill={color}
-        stroke={color}
-        strokeWidth="3.6819"
+        d="M5 2.66667C2.975 2.66667 1.33333 4.30833 1.33333 6.33333C1.33333 10 5.66667 13.3333 8 14.1087C10.3333 13.3333 14.6667 10 14.6667 6.33333C14.6667 4.30833 13.025 2.66667 11 2.66667C9.76 2.66667 8.66333 3.28233 8 4.22467C7.66183 3.74313 7.21265 3.35014 6.69045 3.07894C6.16826 2.80775 5.58842 2.66633 5 2.66667Z"
+        fill="currentColor"
+        stroke="currentColor"
+        strokeWidth="2.28571"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -20,26 +20,18 @@ function HeartIcon({ color }: { color: string }) {
 }
 
 export default function PostLogLikeButton({ likeCount, likedByMe, onLike }: PostLogLikeButtonProps) {
-  const activeColor = "#49D4B6";
-  const inactiveColor = "#f8f8f8";
-  const color = likedByMe ? activeColor : inactiveColor;
-
   return (
     <button
       type="button"
       onClick={onLike}
-      className={`flex items-center gap-[8px] rounded-[30px] border bg-[rgba(255,255,255,0.21)] px-[15px] py-[10px] ${likedByMe ? "border-[#49D4B6]" : "border-[#f7f8f9]"}`}
+      className={`flex h-[33px] w-[54px] items-center justify-center gap-[4px] rounded-[100px] border ${
+        likedByMe
+          ? "border-[#49D4B6] bg-[#49D4B6] text-white"
+          : "border-[#DFE1E5] bg-[#DFE1E5] text-[#A6A6A6]"
+      }`}
     >
-      <span className="pretendard-m-16 whitespace-nowrap text-[#f8f8f8]">좋아요</span>
-      <div className="flex items-end gap-[3px]">
-        <HeartIcon color={color} />
-        <span
-          className="pretendard-m-18 whitespace-nowrap [text-shadow:0px_0px_7px_rgba(0,0,0,0.05)]"
-          style={{ color }}
-        >
-          {likeCount}
-        </span>
-      </div>
+      <HeartIcon />
+      <span className="pretendard-sb-11 whitespace-nowrap">{likeCount}</span>
     </button>
   );
 }
