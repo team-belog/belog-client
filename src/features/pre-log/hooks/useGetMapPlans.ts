@@ -1,10 +1,10 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { getMapPlans } from "@/features/pre-log/api/preLogApi";
-import type { MapPlanCategory } from "@/features/pre-log/types";
+import type { PreLogCategory } from "@/features/pre-log/types";
 
 const PAGE_SIZE = 20;
 
-export function useGetMapPlans(meetingId: number, category?: MapPlanCategory) {
+export function useGetMapPlans(meetingId: number, category?: PreLogCategory) {
     return useInfiniteQuery({
         queryKey: ["mapPlans", meetingId, category],
         queryFn: ({ pageParam }) =>
