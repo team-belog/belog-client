@@ -9,11 +9,9 @@ export type PreLogCategory =
   | "SHOPPING"
   | "OTHER";
 
-export type MapPlanCategory = "RESTAURANT" | "CAFE" | "STAY" | "ETC";
-
 export type MapPlan = {
   planId: number;
-  category: MapPlanCategory;
+  category: PreLogCategory;
   title: string;
   url: string;
   address: string;
@@ -25,7 +23,7 @@ export type MapPlan = {
 
 export type MapPlanListRequest = {
   meetingId: number;
-  category?: MapPlanCategory;
+  category?: PreLogCategory;
   cursor?: string;
   size: number;
 };
