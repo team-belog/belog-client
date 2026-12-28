@@ -148,6 +148,8 @@ src/
 
 - next-pwa는 프로덕션 빌드에서 `public`에 캐싱용 서비스 워커를 생성합니다. Firebase Messaging은 별도
   scope의 `public/firebase-messaging-sw.js`를 사용합니다.
+- 푸시 기기 등록은 알림을 켤 때와 인증된 화면에 진입할 때 실행됩니다. 알림 권한이 허용된 경우에만 FCM
+  토큰을 받아 등록하므로, 토큰이 바뀌어도 다시 접속하면 갱신됩니다.
 - 알림의 클릭 목적지가 바뀌면 앱의 `getNotificationPath`와 FCM 워커의 매핑을 함께 확인합니다.
 
 ## 의존 방향

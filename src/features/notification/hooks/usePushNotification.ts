@@ -4,8 +4,8 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { notificationKeys } from "@/features/notification/hooks/notificationKeys";
 import { useReadNotification } from "@/features/notification/hooks/useReadNotification";
+import { registerPushDevice } from "@/features/notification/utils/pushDevice";
 
-// public/firebase-messaging-sw.js가 보내는 메시지
 type PushWorkerMessage =
   | { type: "PUSH_RECEIVED" }
   | { type: "NOTIFICATION_CLICK"; path: string; notificationId: number | null };
@@ -17,7 +17,10 @@ export function usePushNotification() {
   const queryClient = useQueryClient();
   const { mutate: readNotification } = useReadNotification();
 
-  // 푸시 클릭으로 새 창이 열린 경우 URL의 notificationId로 읽음 처리
+  useEffect(() => {
+    registerPushDevice().catch(() => {});
+  }, []);
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const notificationId = Number(params.get(NOTIFICATION_ID_PARAM));
@@ -29,7 +32,6 @@ export function usePushNotification() {
     router.replace(`${window.location.pathname}${query ? `?${query}` : ""}`);
   }, [readNotification, router]);
 
-  // 앱이 열려 있을 때 푸시 수신·클릭 처리
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
 

@@ -6,25 +6,16 @@ import { AdvancedMarker, APILoadingStatus, APIProvider, Map, useApiLoadingStatus
 
 import PreLogPlanList from "@/features/pre-log/components/PreLogPlanList";
 import { usePreLogMap } from "@/features/pre-log/hooks/usePreLogMap";
-import type { MapPlan, MapPlanCategory, PreLogPlan } from "@/features/pre-log/types";
+import type { MapPlan, PreLogCategory, PreLogPlan } from "@/features/pre-log/types";
 
-const PIN_ICONS: Record<MapPlanCategory, { dark: string; active: string }> = {
-  RESTAURANT: {
-    dark: "/icons/pre-log/pins/pin-restaurant-dark.svg",
-    active: "/icons/pre-log/pins/pin-restaurant-active.svg",
-  },
-  CAFE: {
-    dark: "/icons/pre-log/pins/pin-cafe-dark.svg",
-    active: "/icons/pre-log/pins/pin-cafe-active.svg",
-  },
-  STAY: {
-    dark: "/icons/pre-log/pins/pin-stay-dark.svg",
-    active: "/icons/pre-log/pins/pin-stay-active.svg",
-  },
-  ETC: {
-    dark: "/icons/pre-log/pins/pin-etc-dark.svg",
-    active: "/icons/pre-log/pins/pin-etc-active.svg",
-  },
+const PIN_NAMES: Record<PreLogCategory, string> = {
+  RESTAURANT: "restaurant",
+  CAFE: "cafe",
+  ACCOMMODATION: "stay",
+  ACTIVITY: "etc",
+  TRANSPORTATION: "etc",
+  SHOPPING: "etc",
+  OTHER: "etc",
 };
 
 interface PreLogMapViewProps {
@@ -81,9 +72,9 @@ function MapMarkers({
     <>
       {locations.map((plan) => {
         const isSelected = selectedPlanId === plan.planId;
-        const pinSrc = isSelected
-          ? PIN_ICONS[plan.category].active
-          : PIN_ICONS[plan.category].dark;
+        const pinName = PIN_NAMES[plan.category] ?? PIN_NAMES.OTHER;
+        const pinState = isSelected ? "active" : "dark";
+        const pinSrc = `/icons/pre-log/pins/pin-${pinName}-${pinState}.svg`;
         return (
           <AdvancedMarker
             key={plan.planId}
