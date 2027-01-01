@@ -52,7 +52,7 @@ export default function PostLogPhotoPage() {
   const handleSave = async () => {
     if (!photoUrl) return;
     try {
-      const response = await fetch(photoUrl);
+      const response = await fetch(`/api/image-proxy?url=${encodeURIComponent(photoUrl)}`);
       if (!response.ok) return;
       const blob = await response.blob();
       const ext = blob.type.includes("png") ? "png" : blob.type.includes("webp") ? "webp" : "jpg";
