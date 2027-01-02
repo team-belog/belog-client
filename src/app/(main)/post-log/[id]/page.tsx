@@ -52,7 +52,7 @@ export default function PostLogPhotoPage() {
   const handleSave = async () => {
     if (!photoUrl) return;
     try {
-      const response = await fetch(photoUrl);
+      const response = await fetch(`/api/image-proxy?url=${encodeURIComponent(photoUrl)}`);
       if (!response.ok) return;
       const blob = await response.blob();
       const ext = blob.type.includes("png") ? "png" : blob.type.includes("webp") ? "webp" : "jpg";
@@ -90,7 +90,7 @@ export default function PostLogPhotoPage() {
   if (isLoading) return <div className="flex min-h-screen items-center justify-center">로딩 중...</div>;
 
   if (isError) return (
-    <main className="flex h-dvh flex-col pt-[calc(60px+env(safe-area-inset-top))]">
+    <main className="flex h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col pt-[60px]">
       <BackHeader title="Post-log" />
       <Divider />
       <div className="flex flex-1 items-center justify-center">
@@ -100,7 +100,7 @@ export default function PostLogPhotoPage() {
   );
 
   return (
-    <main className="flex h-dvh flex-col pt-[calc(60px+env(safe-area-inset-top))]">
+    <main className="flex h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col pt-[60px]">
       <BackHeader title="Post-log" />
       <Divider />
       <div className="flex flex-1 min-h-0 overflow-hidden">
@@ -116,7 +116,7 @@ export default function PostLogPhotoPage() {
           </div>
         )}
       </div>
-      <div className="flex gap-[8px] px-4 pb-4" style={{ paddingBottom: "max(16px, env(safe-area-inset-bottom))" }}>
+      <div className="flex gap-[8px] px-4 pb-4">
         <Button bare variant="light"
           disabled={isDeleting}
           onClick={() => setIsModalOpen(true)}
